@@ -148,7 +148,33 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="include\lib\monocypher.c" />
+    <ClCompile Include="src\Accounts.cpp" />
+    <ClCompile Include="src\Cats.cpp" />
+    <ClCompile Include="src\Community.cpp" />
+    <ClCompile Include="src\Feeding.cpp" />
     <ClCompile Include="src\main.cpp" />
+    <ClCompile Include="src\Passwords.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\dsa\AVLTree.h" />
+    <ClInclude Include="include\dsa\CampusTree.h" />
+    <ClInclude Include="include\dsa\EditDistance.h" />
+    <ClInclude Include="include\dsa\HashMap.h" />
+    <ClInclude Include="include\dsa\Huffman.h" />
+    <ClInclude Include="include\dsa\LinkedList.h" />
+    <ClInclude Include="include\dsa\MaxHeap.h" />
+    <ClInclude Include="include\dsa\MinHeap.h" />
+    <ClInclude Include="include\dsa\Queue.h" />
+    <ClInclude Include="include\dsa\RateLimiter.h" />
+    <ClInclude Include="include\dsa\Sorting.h" />
+    <ClInclude Include="include\dsa\Stack.h" />
+    <ClInclude Include="include\dsa\ZoneGraph.h" />
+    <ClInclude Include="src\Accounts.h" />
+    <ClInclude Include="src\Cats.h" />
+    <ClInclude Include="src\Community.h" />
+    <ClInclude Include="src\Feeding.h" />
+    <ClInclude Include="src\Passwords.h" />
+    <ClInclude Include="src\Store.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
