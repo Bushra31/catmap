@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="catmap.vcxproj" Id="6a0cec9b-82fb-4b10-996b-9108a8e5daae" />
+</Solution>
