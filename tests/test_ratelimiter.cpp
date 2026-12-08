@@ -28,3 +28,14 @@ TEST_CASE("A refused action is not recorded") {
     CHECK_FALSE(limit.allow(3, 300));   // refused, so 300 isn't stored
     CHECK(limit.allow(3, 600));         // only time 0 had to expire
 }
+
+TEST_CASE("wouldAllow checks without recording anything") {
+    RateLimiter limit(2, 600);
+    CHECK(limit.wouldAllow(4, 100));
+    CHECK(limit.wouldAllow(4, 100));    // asking twice doesn't use anything up
+    limit.allow(4, 100);
+    limit.allow(4, 101);
+    CHECK_FALSE(limit.wouldAllow(4, 102));
+    CHECK(limit.wouldAllow(4, 700));    // time 100 has left the window
+    CHECK_THROWS(limit.wouldAllow(-1, 100));
+}

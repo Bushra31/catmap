@@ -74,7 +74,8 @@ private:
                 replayed++;
             }
             catch (const std::exception& e) {
-                std::cerr << "Skipped bad log line " << lineNumber << ": " << e.what() << "\n";
+                // the line itself too, cause e.what() can be as short as "stoi"
+                std::cerr << "Skipped bad log line " << lineNumber << " (" << line << "): " << e.what() << "\n";
             }
         }
         // normal while a module's still a placeholder. after that it usually means a typo in a line

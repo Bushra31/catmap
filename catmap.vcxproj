@@ -147,10 +147,8 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="src\Accounts.cpp" />
     <ClCompile Include="src\Cats.cpp" />
     <ClCompile Include="src\Community.cpp" />
-    <ClCompile Include="src\Feeding.cpp" />
     <ClCompile Include="src\main.cpp" />
   </ItemGroup>
   <ItemGroup>

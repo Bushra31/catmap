@@ -54,13 +54,19 @@ public:
     // True (and the action is recorded) if this person is under the limit.
     // False (and nothing is recorded) if they've done too many recently.
     bool allow(int userId, long long now) {
+        if (!wouldAllow(userId, now)) return false;
+        enqueue(queues[userId], now);
+        return true;
+    }
+
+    // same check as allow() but nothing gets recorded. the server asks this first,
+    // and the action only counts once its line is in the log
+    bool wouldAllow(int userId, long long now) {
         if (userId < 0) throw std::runtime_error("user ids must be 0 or more");
         if (userId >= (int)queues.size()) queues.resize(userId + 1);
         TimeQueue& q = queues[userId];
         while (q.front != nullptr && q.front->time <= now - windowSeconds)
             dequeue(q);                          // forget actions outside the window
-        if (q.count >= maxActions) return false;
-        enqueue(q, now);
-        return true;
+        return q.count < maxActions;
     }
 };

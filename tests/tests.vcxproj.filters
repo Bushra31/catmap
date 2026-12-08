@@ -39,6 +39,9 @@
     <ClCompile Include="test_editdistance.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="test_feeding.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="test_hashmap.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

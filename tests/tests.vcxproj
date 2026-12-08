@@ -155,6 +155,7 @@
     <ClCompile Include="test_cats.cpp" />
     <ClCompile Include="test_community.cpp" />
     <ClCompile Include="test_editdistance.cpp" />
+    <ClCompile Include="test_feeding.cpp" />
     <ClCompile Include="test_hashmap.cpp" />
     <ClCompile Include="test_linkedlist.cpp" />
     <ClCompile Include="test_main.cpp" />
