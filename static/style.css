@@ -1,0 +1,206 @@
+/* CatMap's whole look: teal and copper, with thick ink outlines like stickers.
+   colours live in the variables at the top, so changing one changes it everywhere */
+
+@font-face { font-family: "Fredoka"; font-weight: 400; font-display: swap; src: url("/static/fonts/fredoka-400.woff2") format("woff2"); }
+@font-face { font-family: "Fredoka"; font-weight: 500; font-display: swap; src: url("/static/fonts/fredoka-500.woff2") format("woff2"); }
+@font-face { font-family: "Fredoka"; font-weight: 600; font-display: swap; src: url("/static/fonts/fredoka-600.woff2") format("woff2"); }
+
+:root {
+  /* the app */
+  --app: #578088;        /* steel teal ground */
+  --on-app: #FBF6EA;     /* writing on the teal */
+  --card: #FBF6EA;       /* cream cards */
+  --ink: #3A241C;        /* outlines and text */
+  --muted: #6C5A4E;      /* quieter text */
+  --soft: #E7DBC4;       /* dashed lines between rows */
+  --act: #CA7C4C;        /* copper: buttons and picked chips */
+  --act-ink: #2B1810;
+  --act-soft: #F5DFCF;
+  --hi: #CFB580;         /* beige: "you're at", badges, walk times */
+  --hi-soft: #F4EBD6;
+  --alt: #CFDCD8;        /* the admin bar */
+  --ok-soft: #DCE8E2;    /* the message line */
+  --nav-on: #864E3E;     /* milk chocolate */
+  /* hunger: dots on the map and the fish */
+  --full: #3E9A73;  --peckish: #E8A93A;  --hungry: #D2493C;
+  --full-ink: #2B1810; --peckish-ink: #2B1810; --hungry-ink: #FFFFFF;
+  /* the map: pale colours by kind of place, so the cat dots stay the brightest thing */
+  --m-grass: #D4DEC9; --m-lawn: #C5D6B9; --m-mow: #CCDCC0;
+  --m-kerb: #ECE6D8; --m-road: #9AA3A0; --m-dash: #F8F5EC;
+  --m-lot: #B9C0BA; --m-bay: #F1ECE0;
+  --m-track: #8DB0AC; --m-lane: #F4F7F2; --m-field: #B3CFA4; --m-field2: #BDD6AF;
+  --m-sand: #EADFC4; --m-obst: #B9B1A2; --m-line: #8A7B6F; --m-water: #A3D2D8;
+  --m-dept: #E6AE8E;   --m-dept-wall: #C2876A;
+  --m-hostel: #DCCFE2; --m-hostel-wall: #B6A6BF;
+  --m-food: #F0D27F;   --m-food-wall: #CDAE57;
+  --m-sport: #A7C9C8;  --m-sport-wall: #82A8A7;
+  --m-misc: #E0DCD2;   --m-misc-wall: #BFB8AB;
+  --m-tree: #8BB179; --m-tree-line: #5E8853; --m-tree-hi: #A8C994; --m-trunk: #8B6B52;
+  --m-pine: #6F9B65; --m-pine-line: #4D7546; --m-tree-shadow: rgba(55, 65, 45, 0.16);
+  --m-halo: #FBF6EA; --m-label: #3A241C; --m-label2: #5A463A; --m-label3: #6C5A4E; --m-lawnlabel: #56704B;
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: light; }
+body { margin: 0; background: var(--app); color: var(--ink); font: 15px/1.45 "Fredoka", ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, input { font: inherit; }
+img { max-width: 100%; }
+a { color: inherit; }
+.page { max-width: 480px; margin: 0 auto; padding: 0 14px 90px; }
+
+/* ---------- header, message, nav ---------- */
+.top { display: flex; align-items: center; gap: 9px; padding: 16px 2px 12px; color: var(--on-app); }
+.logo { display: flex; align-items: center; gap: 9px; font-size: 24px; font-weight: 600; text-decoration: none; color: var(--on-app); }
+.logomark { width: 36px; height: 36px; border-radius: 50%; background: var(--act); border: 2px solid var(--ink); display: grid; place-items: center; }
+.logomark svg { width: 26px; height: 26px; }
+.message { background: var(--ok-soft); border: 2px solid var(--ink); border-radius: 14px; padding: 8px 12px; margin-bottom: 14px; font-weight: 500; }
+.error { background: var(--act-soft); border: 2px solid var(--ink); border-radius: 14px; padding: 8px 12px; margin: 10px 0; }
+.nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; justify-content: center; background: var(--card); border-top: 2px solid var(--ink); padding: 8px 14px 12px; }
+.nav a { flex: 0 1 200px; text-align: center; text-decoration: none; padding: 8px 6px; border-radius: 999px; font-weight: 500; color: var(--muted); }
+.nav a.on { background: var(--nav-on); color: var(--card); font-weight: 600; }
+
+/* ---------- cards and text ---------- */
+.card { background: var(--card); border: 2px solid var(--ink); border-right-width: 4px; border-bottom-width: 4px; border-radius: 18px; padding: 12px; margin-bottom: 14px; }
+.card h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+.title { margin: 6px 2px 12px; font-size: 23px; font-weight: 600; color: var(--on-app); }
+.hint, .matched { font-size: 13px; color: var(--muted); margin: 8px 0 2px; }
+.tip { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
+
+/* ---------- buttons, chips, badges ---------- */
+.button { display: block; width: 100%; text-align: center; text-decoration: none; border: 2px solid var(--ink); border-bottom-width: 4px; border-radius: 14px; padding: 9px 14px; font-size: 16px; font-weight: 600; cursor: pointer; background: var(--act); color: var(--act-ink); }
+.button:active { transform: translateY(2px); }
+.button.ghost { background: var(--card); color: var(--ink); }
+.buttons { display: flex; gap: 9px; margin: 0 0 14px; }
+.buttons form { flex: 1; margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.chips.scroll::-webkit-scrollbar { display: none; }
+.chips form { margin: 0; }
+.chip { flex: 0 0 auto; display: inline-flex; align-items: center; border: 2px solid var(--ink); background: var(--card); color: var(--ink); border-radius: 999px; padding: 3px 11px; font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.chip.on { background: var(--act); color: var(--act-ink); font-weight: 600; }
+.chip em { font-style: normal; background: var(--ink); color: var(--card); border-radius: 999px; padding: 0 6px; margin-left: 6px; font-size: 12px; }
+.chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }           /* tick-box chips on the add-a-cat form */
+.chip:has(input:checked) { background: var(--act); color: var(--act-ink); font-weight: 600; }
+.chip:has(input:focus-visible) { outline: 3px solid var(--hi); }
+.badge { display: inline-block; background: var(--hi); border: 2px solid var(--ink); border-radius: 999px; padding: 1px 11px; font-weight: 600; }
+details.more > summary { list-style: none; margin-top: 10px; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more[open] > summary { display: none; }
+
+/* ---------- cat photos, rows and the fish meter ---------- */
+.photo { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 50%; border: 2px solid var(--ink); object-fit: cover; background: var(--soft); display: block; }
+.photo.big { width: 112px; height: 112px; border-width: 3px; margin: 0 auto; }
+.row { display: flex; gap: 11px; align-items: center; padding: 9px 4px; text-decoration: none; color: var(--ink); }
+.row + .row { border-top: 2px dashed var(--soft); }
+.row .info { flex: 1; min-width: 0; }
+.row b { font-size: 16px; font-weight: 600; }
+.row small { display: block; color: var(--muted); font-size: 12.5px; }
+.nameline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.walk { flex: none; font-size: 12.5px; font-weight: 600; background: var(--hi); border: 2px solid var(--ink); border-radius: 999px; padding: 0 9px; white-space: nowrap; }
+.fedline { display: flex; align-items: center; gap: 7px; margin-top: 3px; }
+.fedline small { white-space: nowrap; }
+.meter { display: inline-flex; gap: 2px; align-items: center; flex: none; }
+.meter svg { width: 19px; height: 12px; display: block; }
+.meter .fish { fill: var(--full); stroke: var(--ink); stroke-width: 1.7; stroke-linejoin: round; }
+.meter .eye { fill: var(--ink); }
+.meter.orange .fish { fill: var(--peckish); }
+.meter.red .fish { fill: var(--hungry); }
+.meter.orange svg:nth-of-type(3) .fish, .meter.red svg:nth-of-type(n+2) .fish { fill: var(--card); }   /* empty fish */
+.meter.orange svg:nth-of-type(3) .eye, .meter.red svg:nth-of-type(n+2) .eye { fill: none; }
+.meter.big svg { width: 28px; height: 18px; }
+
+/* ---------- the cat page ---------- */
+.hero { text-align: center; padding: 16px 12px; }
+.hero h2 { margin: 12px 0 2px; font-size: 27px; font-weight: 600; }
+.hero p { margin: 0; color: var(--muted); }
+.fedpill { display: inline-flex; align-items: center; gap: 9px; margin-top: 11px; background: var(--hi-soft); border: 2px solid var(--ink); border-radius: 999px; padding: 4px 13px 4px 9px; font-weight: 600; }
+.adminbar, .askbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border: 2px solid var(--ink); border-radius: 14px; padding: 8px 11px; margin-bottom: 14px; }
+.adminbar { background: var(--alt); }
+.askbar { background: var(--hi); }
+.adminbar span, .askbar span { flex: 1 1 140px; }
+.adminbar form, .askbar form { margin: 0; }
+.adminbar button, .askbar button, .askbar a { border: 2px solid var(--ink); background: var(--card); color: var(--ink); border-radius: 10px; padding: 3px 10px; font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none; }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { display: flex; align-items: center; gap: 9px; padding: 8px 0; }
+.timeline li + li { border-top: 2px dashed var(--soft); }
+.timeline span { margin-left: auto; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.timeline img { width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--ink); object-fit: cover; }
+
+/* ---------- forms ---------- */
+.field { margin-top: 12px; }
+.field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+.field input[type=text], .search input { width: 100%; border: 2px solid var(--ink); border-radius: 14px; padding: 9px 12px; font-size: 16px; background: var(--card); color: var(--ink); }
+.upload { border: 2px dashed var(--ink); border-radius: 16px; padding: 14px; background: var(--hi-soft); text-align: center; }
+.search { display: flex; gap: 8px; }
+.search .button { width: auto; flex: none; padding: 6px 14px; }
+
+/* ---------- the map card ---------- */
+.mapcard { padding: 6px; }
+.maphead { display: flex; align-items: center; gap: 8px; padding: 4px 6px 9px; font-size: 14px; color: var(--muted); min-height: 38px; }
+.maphead b { color: var(--ink); font-weight: 600; }
+.youre { background: var(--hi); border: 2px solid var(--ink); border-radius: 999px; padding: 2px 11px; color: var(--ink); }
+.clear { margin-left: auto; border: 2px solid var(--ink); background: var(--card); border-radius: 999px; padding: 2px 12px; font-size: 13px; font-weight: 500; text-decoration: none; }
+.viewport { position: relative; aspect-ratio: 1200 / 1160; overflow: hidden; border-radius: 13px; background: var(--m-grass); touch-action: none; user-select: none; cursor: grab; }
+.stage { position: absolute; inset: 0; transform-origin: 0 0; --inv: 1; }
+.stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.far .minor { display: none; }
+.spot, .pin { position: absolute; }
+.spot { border-radius: 9px; border: solid transparent; border-width: calc(2px * var(--inv)); }
+.spot.here { border-color: var(--act); border-width: calc(3px * var(--inv)); background: color-mix(in srgb, var(--act) 25%, transparent); }
+.pin { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font-size: 13px; font-weight: 600; text-decoration: none; transform: scale(var(--inv)); z-index: 2; }
+.pin svg { width: 21px; height: 21px; }
+.pin.green { background: var(--full); color: var(--full-ink); }
+.pin.orange { background: var(--peckish); color: var(--peckish-ink); }
+.pin.red { background: var(--hungry); color: var(--hungry-ink); }
+.zoomctl { position: absolute; right: 8px; bottom: 8px; z-index: 3; display: flex; flex-direction: column; background: var(--card); border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; }
+.zoomctl button { width: 34px; height: 32px; border: 0; background: var(--card); color: var(--ink); font-size: 18px; cursor: pointer; }
+.zoomctl button + button { border-top: 2px solid var(--ink); }
+.keys { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); padding: 8px 6px 2px; }
+.key { display: inline-block; width: 13px; height: 11px; border-radius: 3px; margin-right: 5px; border: 1.5px solid var(--m-line); vertical-align: -1px; }
+
+/* ---------- the campus drawing (templates/map.svg): every colour by class ---------- */
+.campus .grass { fill: var(--m-grass); }
+.campus .lawn { fill: var(--m-lawn); }
+.campus .mowline { fill: var(--m-mow); }
+.campus .kerb { fill: none; stroke: var(--m-kerb); stroke-width: 27; stroke-linecap: round; stroke-linejoin: round; }
+.campus .asphalt { fill: none; stroke: var(--m-road); stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; }
+.campus .centreline { fill: none; stroke: var(--m-dash); stroke-width: 1.8; stroke-dasharray: 12 12; }
+.campus .kerbfill { fill: var(--m-kerb); }
+.campus .road { fill: var(--m-road); }
+.campus .roadname { fill: var(--m-dash); }
+.campus .track { fill: var(--m-track); stroke: var(--m-line); stroke-width: 1.6; }
+.campus .lane { fill: none; stroke: var(--m-lane); stroke-width: 1.6; }
+.campus .field { fill: var(--m-field); }
+.campus .stripe { fill: var(--m-field2); }
+.campus .pitch { fill: none; stroke: var(--m-lane); stroke-width: 2.2; }
+.campus .lot { fill: var(--m-lot); }
+.campus .bay { fill: none; stroke: var(--m-bay); stroke-width: 2; }
+.campus .arena { fill: var(--m-sand); stroke: var(--m-line); stroke-width: 1.6; }
+.campus .rail { fill: none; stroke: #fff; stroke-width: 2.5; stroke-dasharray: 10 8; }
+.campus .zoo { fill: var(--m-lawn); stroke: var(--m-line); stroke-width: 1.6; stroke-dasharray: 6 5; }
+.campus .obst { fill: var(--m-obst); }
+.campus .bld rect { stroke: var(--m-line); stroke-width: 1.6; }
+.campus .dept .roof { fill: var(--m-dept); }     .campus .dept .wall { fill: var(--m-dept-wall); }
+.campus .hostel .roof { fill: var(--m-hostel); } .campus .hostel .wall { fill: var(--m-hostel-wall); }
+.campus .food .roof { fill: var(--m-food); }     .campus .food .wall { fill: var(--m-food-wall); }
+.campus .sport .roof { fill: var(--m-sport); }   .campus .sport .wall { fill: var(--m-sport-wall); }
+.campus .misc .roof { fill: var(--m-misc); }     .campus .misc .wall { fill: var(--m-misc-wall); }
+.campus .water { fill: var(--m-water); stroke: var(--m-line); stroke-width: 1.2; }
+.campus .poollanes { fill: none; stroke: #fff; stroke-width: 1.2; stroke-dasharray: 4 4; }
+.campus .tsh { fill: var(--m-tree-shadow); }
+.campus .trunk { fill: var(--m-trunk); }
+.campus .crown { fill: var(--m-tree); stroke: var(--m-tree-line); stroke-width: 1.5; }
+.campus .crownhi { fill: var(--m-tree-hi); }
+.campus .needles { fill: var(--m-pine); stroke: var(--m-pine-line); stroke-width: 1.5; stroke-linejoin: round; }
+.campus text { stroke: var(--m-halo); }
+.campus .place { fill: var(--m-label); }
+.campus .major { fill: var(--m-label2); }
+.campus .minor { fill: var(--m-label3); }
+.campus .lawnname { fill: var(--m-lawnlabel); }
+
+/* ---------- the Under the hood panel ---------- */
+details.workings { margin-top: 4px; border: 2px solid var(--ink); background: var(--ink); border-radius: 16px; padding: 10px 12px; color: var(--card); }
+details.workings summary { cursor: pointer; font-weight: 600; color: var(--hi); }
+details.workings pre { margin: 9px 0 2px; font-size: 11px; line-height: 1.6; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+@media (prefers-reduced-motion: reduce) { .button:active { transform: none; } }

@@ -15,13 +15,22 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="test_main.cpp">
+    <ClCompile Include="..\src\Cats.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="test_avltree.cpp">
+    <ClCompile Include="..\src\Community.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="test_bst.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="test_campustree.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="test_cats.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="test_community.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="test_editdistance.cpp">
@@ -30,13 +39,10 @@
     <ClCompile Include="test_hashmap.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="test_huffman.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="test_linkedlist.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="test_maxheap.cpp">
+    <ClCompile Include="test_main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="test_minheap.cpp">
@@ -48,7 +54,13 @@
     <ClCompile Include="test_ratelimiter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="test_search.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="test_sorting.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="test_speed.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="test_stack.cpp">

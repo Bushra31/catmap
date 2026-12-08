@@ -1,0 +1,11 @@
+<!-- the little cat face on a map dot with one cat -->
+<svg class="catface" viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M4.2 10.6 Q3.6 4.2 4.8 2.9 Q5.9 2.3 10.4 6.4 Z M19.8 10.6 Q20.4 4.2 19.2 2.9 Q18.1 2.3 13.6 6.4 Z" fill="#fff"/>
+  <path d="M5.6 8.6 Q5.4 5.4 5.9 4.7 Q6.5 4.5 8.9 6.6 Z M18.4 8.6 Q18.6 5.4 18.1 4.7 Q17.5 4.5 15.1 6.6 Z" fill="#f7b6bd"/>
+  <ellipse cx="12" cy="14.2" rx="8.7" ry="7.5" fill="#fff"/>
+  <ellipse cx="8.6" cy="13.5" rx="1.6" ry="1.95" fill="#3b2b22"/><ellipse cx="15.4" cy="13.5" rx="1.6" ry="1.95" fill="#3b2b22"/>
+  <circle cx="9.15" cy="12.8" r=".55" fill="#fff"/><circle cx="15.95" cy="12.8" r=".55" fill="#fff"/>
+  <circle cx="6.4" cy="16.6" r="1.25" fill="#f7b6bd" opacity=".85"/><circle cx="17.6" cy="16.6" r="1.25" fill="#f7b6bd" opacity=".85"/>
+  <path d="M11 16.1 h2 l-1 1.1 Z" fill="#f08a96"/>
+  <path d="M12 17.2 q-1 1.1 -2 .35 M12 17.2 q1 1.1 2 .35" stroke="#3b2b22" stroke-width=".7" fill="none" stroke-linecap="round"/>
+</svg>

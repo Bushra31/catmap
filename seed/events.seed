@@ -1,0 +1,74 @@
+# CatMap's starting data. the server copies this to data/events.log the first time it runs,
+# so after changing it, delete data/events.log and start again
+
+# the campus and its areas. campus, areas and places share one set of ids
+CAMPUS|1|NUST
+AREA|2|1|Hostels
+AREA|3|1|Food
+AREA|4|1|Sports
+AREA|5|1|Academic
+
+# the 17 places you can pick on the map: ZONE|id|area|name
+ZONE|10|3|Fresh
+ZONE|11|3|VC
+ZONE|12|4|VC ground
+ZONE|13|2|Amna Hostel
+ZONE|14|2|Khadija Hostel
+ZONE|15|2|Aitzaaz Hostel
+ZONE|16|2|Abu Bakr Hostel
+ZONE|17|2|Liaquat Hostel
+ZONE|18|2|Iqbal Hostel
+ZONE|19|2|Ghauri Hostel
+ZONE|20|3|Dining complex
+ZONE|21|5|AKB
+ZONE|22|5|DBSH
+ZONE|23|5|DCE
+ZONE|24|5|DEE
+ZONE|25|5|DMTS
+ZONE|26|4|Sports complex
+
+# walkways: PATH|place|place|minutes. minutes come off the map (CampusMap::walkMinutes),
+# set so RML to Fresh is 5 minutes
+PATH|13|14|1
+PATH|13|17|3
+PATH|17|18|1
+PATH|18|15|1
+PATH|15|20|1
+PATH|20|19|2
+PATH|13|19|3
+PATH|19|10|1
+PATH|10|21|2
+PATH|21|22|1
+PATH|22|16|5
+PATH|14|16|12
+PATH|10|12|7
+PATH|20|12|6
+PATH|12|11|3
+PATH|23|22|3
+PATH|23|10|3
+PATH|23|25|3
+PATH|24|22|3
+PATH|24|25|4
+PATH|24|16|3
+PATH|25|11|6
+PATH|26|20|2
+PATH|26|12|3
+
+# where each place sits on map.svg: SPOT|place|x|y|w|h|angle|dot x|dot y (map units, 1200 x 1160)
+SPOT|10|383|438|100|56|0|330|390
+SPOT|11|1100|596|76|78|0|1100|526
+SPOT|12|954|440|216|344|0|954|370
+SPOT|13|300|115|106|54|-25|390|100
+SPOT|14|255|55|92|48|-25|135|105
+SPOT|15|524|182|134|38|0|640|184
+SPOT|16|122|1022|159|79|0|240|1000
+SPOT|17|525|80|134|50|0|638|76
+SPOT|18|531|139|136|34|0|690|132
+SPOT|19|390|347|36|119|0|428|315
+SPOT|20|505|290|90|56|25|575|300
+SPOT|21|240|532|144|64|0|328|515
+SPOT|22|237|602|149|52|0|330|598
+SPOT|23|492|652|179|59|0|560|598
+SPOT|24|327|820|199|54|0|300|866
+SPOT|25|677|812|174|52|0|700|748
+SPOT|26|703|344|97|132|0|628|350

@@ -15,12 +15,6 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="src\main.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="include\lib\monocypher.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="src\Accounts.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -33,12 +27,12 @@
     <ClCompile Include="src\Feeding.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\Passwords.cpp">
+    <ClCompile Include="src\main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="include\dsa\AVLTree.h">
+    <ClInclude Include="include\dsa\BST.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\dsa\CampusTree.h">
@@ -50,13 +44,7 @@
     <ClInclude Include="include\dsa\HashMap.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\dsa\Huffman.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="include\dsa\LinkedList.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\dsa\MaxHeap.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\dsa\MinHeap.h">
@@ -66,6 +54,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\dsa\RateLimiter.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\dsa\Search.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\dsa\Sorting.h">
@@ -80,6 +71,9 @@
     <ClInclude Include="src\Accounts.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\CampusMap.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\Cats.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -87,9 +81,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Feeding.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Passwords.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Store.h">

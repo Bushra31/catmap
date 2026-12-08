@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <stdexcept>
 #include "Accounts.h"
+#include "CampusMap.h"
 #include "Cats.h"
 #include "Feeding.h"
 #include "Community.h"
@@ -28,10 +29,11 @@ inline std::vector<std::string> splitFields(std::string line) {
 class Store {
 public:
     std::mutex lock;          // only one request changes data at a time
-    Accounts accounts;        // Bushra
-    Cats cats;                // Minahil
-    Feeding feeding;          // Bushra
-    Community community;      // Ukasha
+    Accounts accounts;        // nicknames, admins, places and walkways
+    CampusMap campusMap;      // where each place sits on map.svg (SPOT lines)
+    Cats cats;                // cats, sightings, photos taken down
+    Feeding feeding;          // feedings and feeding photos
+    Community community;      // traits and badges
 
     // Run once at startup: make sure the folders exist, copy the seed file in
     // on the very first run, then rebuild everything from the log.
@@ -62,24 +64,34 @@ private:
         std::ifstream log(logPath);
         std::string line;
         int lineNumber = 0;
+        int unused = 0, firstUnused = 0;
         while (std::getline(log, line)) {
             lineNumber++;
             if (line.empty() || line[0] == '#') continue;   // blank lines and comments
             try {
-                apply(line);
+                if (!apply(line) && unused++ == 0) firstUnused = lineNumber;
                 replayed++;
             }
             catch (const std::exception& e) {
                 std::cerr << "Skipped bad log line " << lineNumber << ": " << e.what() << "\n";
             }
         }
+        // normal while a module's still a placeholder. after that it usually means a typo in a line
+        if (unused > 0)
+            std::cerr << unused << " log lines aren't used by any module yet (the first is line " << firstUnused << ")\n";
     }
 
-    void apply(const std::string& line) {
+    // every module sees every line and picks out its own kinds. one line can matter to
+    // more than one module (a FEED is on the cat's page, in the hunger and in the activity feed),
+    // so nobody gets to stop the others seeing it. true if at least one module used it
+    bool apply(const std::string& line) {
         std::vector<std::string> f = splitFields(line);
-        if (accounts.apply(f)) return;
-        if (cats.apply(f)) return;
-        if (feeding.apply(f)) return;
-        community.apply(f);
+        bool used = false;
+        if (accounts.apply(f)) used = true;
+        if (campusMap.apply(f)) used = true;
+        if (cats.apply(f)) used = true;
+        if (feeding.apply(f)) used = true;
+        if (community.apply(f)) used = true;
+        return used;
     }
 };

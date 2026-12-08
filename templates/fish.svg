@@ -1,0 +1,2 @@
+<!-- one fish of the hunger meter. style.css fills it in or leaves it empty -->
+<svg viewBox="-1 -1 26 16" aria-hidden="true"><path class="fish" d="M2 7C6 1 13 1 18 7C13 13 6 13 2 7ZM18 7L23 2V12Z"/><circle class="eye" cx="7" cy="6" r="1.3"/></svg>
