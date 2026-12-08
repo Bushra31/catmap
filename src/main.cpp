@@ -67,12 +67,10 @@ int main() {
         });
 
 #ifdef _WIN32
-    // windows quietly lets a second program share a port, so two CatMap windows would both
-    // "run" and pages would come from either one. this keeps port 8080 ours alone
-    server.set_socket_options([](socket_t sock) {
-        int yes = 1;
-        setsockopt(sock, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, reinterpret_cast<const char*>(&yes), sizeof(yes));
-        });
+    // httplib turns on SO_REUSEADDR by default, and on windows that lets a second program
+    // grab a port that's already in use, so two CatMap windows would both "run".
+    // with no options a second CatMap can't bind, and closing and restarting still works
+    server.set_socket_options([](socket_t) {});
 #endif
 
     // grab the port first, so a second CatMap window says what's wrong instead of just closing

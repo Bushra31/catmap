@@ -67,6 +67,7 @@ private:
         int unused = 0, firstUnused = 0;
         while (std::getline(log, line)) {
             lineNumber++;
+            if (!line.empty() && line.back() == '\r') line.pop_back();   // windows line endings
             if (line.empty() || line[0] == '#') continue;   // blank lines and comments
             try {
                 if (!apply(line) && unused++ == 0) firstUnused = lineNumber;

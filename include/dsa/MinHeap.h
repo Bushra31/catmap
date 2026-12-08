@@ -64,6 +64,8 @@ public:
 
     // Builds the heap from many items at once in O(n) ("heapify").
     void buildFrom(const std::vector<T>& items, const std::vector<long long>& keys) {
+        if (items.size() != keys.size())   // every item needs exactly one key
+            throw std::runtime_error("buildFrom needs one key per item");
         a.clear();
         for (size_t i = 0; i < items.size(); i++) a.push_back({ items[i], keys[i] });
         for (int i = (int)a.size() / 2 - 1; i >= 0; i--) siftDown(i);
@@ -71,4 +73,4 @@ public:
 
     int size() const { return (int)a.size(); }
     bool empty() const { return a.empty(); }
-};
+};

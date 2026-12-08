@@ -15,13 +15,14 @@ TEST_CASE("Stack returns the last item pushed first") {
     CHECK(s.empty());
 }
 
-TEST_CASE("Stack works with strings, like search operators") {
-    Stack<std::string> ops;
-    ops.push("(");
-    ops.push("AND");
-    CHECK(ops.top() == "AND");
-    ops.pop();
-    CHECK(ops.top() == "(");
+TEST_CASE("Stack works with strings, like names waiting in the BST's in-order walk") {
+    Stack<std::string> waiting;      // going left down the tree: mano, then chai, then biscuit
+    waiting.push("mano");
+    waiting.push("chai");
+    waiting.push("biscuit");
+    CHECK(waiting.top() == "biscuit");   // the smallest name comes out first
+    waiting.pop();
+    CHECK(waiting.top() == "chai");
 }
 
 TEST_CASE("Empty stack throws an error") {
@@ -35,4 +36,4 @@ TEST_CASE("1000 pushes and pops come back in reverse order") {
     for (int i = 0; i < 1000; i++) s.push(i);
     for (int i = 999; i >= 0; i--) CHECK(s.pop() == i);
     CHECK(s.empty());
-}
+}

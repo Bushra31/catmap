@@ -36,7 +36,14 @@ TEST_CASE("buildFrom gives the same order as push") {
     CHECK(heap.pop() == "C");
 }
 
-TEST_CASE("Popping an empty heap throws an error") {
+TEST_CASE("Popping or peeking at an empty heap throws an error") {
     MinHeap<int> heap;
     CHECK_THROWS(heap.pop());
+    CHECK_THROWS(heap.peek());
+    CHECK_THROWS(heap.peekKey());
+}
+
+TEST_CASE("buildFrom refuses a different number of items and keys") {
+    MinHeap<std::string> heap;
+    CHECK_THROWS(heap.buildFrom({ "A", "B" }, { 1 }));
 }
