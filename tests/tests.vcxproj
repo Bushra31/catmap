@@ -149,6 +149,7 @@
   <ItemGroup>
     <ClCompile Include="..\src\Cats.cpp" />
     <ClCompile Include="..\src\Community.cpp" />
+    <ClCompile Include="test_accounts.cpp" />
     <ClCompile Include="test_bst.cpp" />
     <ClCompile Include="test_campustree.cpp" />
     <ClCompile Include="test_cats.cpp" />
@@ -169,4 +170,4 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
-</Project>
+</Project>
