@@ -2,8 +2,10 @@
 #include <string>
 #include <vector>
 
-// Placeholder: the module's owner replaces this with the real version.
+// placeholder for now, the real cats module goes here
 class Cats {
 public:
-    bool apply(const std::vector<std::string>&) { return false; }
-};
+    bool apply(std::vector<std::string> f) {
+        return false;
+    }
+};

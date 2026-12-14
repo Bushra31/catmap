@@ -4,110 +4,149 @@
 #include <stdexcept>
 #include "dsa/MinHeap.h"
 
-// The campus map: zones joined by walking paths, stored as adjacency lists.
-// Each zone keeps a linked list of its paths. Every path is stored in both
-// directions, because you can walk it either way.
-class ZoneGraph {
-    struct Edge {
-        int to;         // the zone this path leads to
-        int minutes;    // walking time
-        Edge* next;     // the next path from the same zone
-    };
-    std::vector<Edge*> adj;      // adj[zone] = first path leaving that zone
-    std::vector<bool> isZone;    // isZone[id] = true if that id is a zone
-    int zoneCount = 0;
+// what dijkstra gives a place you can't walk to
+const long long UNREACHABLE=-1;
 
-    void check(int id) const {
-        if (id < 0 || id >= (int)isZone.size() || !isZone[id])
-            throw std::runtime_error("no zone with id " + std::to_string(id));
+// the walkways on campus as a graph: places are the vertices, walkways are the edges.
+// it's an adjacency list, so each place has a linked list of the walkways leaving it.
+// every walkway gets stored twice (a -> b and b -> a) because you can walk it both ways
+class ZoneGraph {
+private:
+    struct Edge {
+        int to;        // the place this walkway goes to
+        int minutes;   // how long it takes to walk
+        Edge* next;    // the next walkway from the same place
+    };
+
+    std::vector<Edge*> adj;      // adj[place] = first walkway leaving that place
+    std::vector<bool> isZone;    // isZone[id] = true if that id is a place
+    int zoneCount;
+
+    void check(int id) {
+        if (id<0||id>=(int)isZone.size()||!isZone[id]) {
+            throw std::runtime_error("no zone with id "+std::to_string(id));
+        }
+    }
+
+    // puts a new edge at the front of a place's list, O(1)
+    void addEdge(int from,int to,int minutes) {
+        Edge* newEdge=new Edge;
+        newEdge->to=to;
+        newEdge->minutes=minutes;
+        newEdge->next=adj[from];
+        adj[from]=newEdge;
     }
 
 public:
-    static constexpr long long UNREACHABLE = -1;
-
-    ZoneGraph() = default;
-    ZoneGraph(const ZoneGraph&) = delete;
-    ZoneGraph& operator=(const ZoneGraph&) = delete;
+    ZoneGraph() {
+        zoneCount=0;
+    }
 
     ~ZoneGraph() {
-        for (Edge* e : adj) {
-            while (e != nullptr) {
-                Edge* next = e->next;
-                delete e;
-                e = next;
+        for (int i=0; i<(int)adj.size(); i++) {
+            Edge* temp=adj[i];
+            while (temp!=nullptr) {
+                Edge* next=temp->next;
+                delete temp;
+                temp=next;
             }
         }
     }
 
     void addZone(int id) {
-        if (id < 0) throw std::runtime_error("zone ids must be 0 or more");
-        if (id >= (int)isZone.size()) {
-            isZone.resize(id + 1, false);
-            adj.resize(id + 1, nullptr);
+        if (id<0) {
+            throw std::runtime_error("zone ids must be 0 or more");
         }
-        if (isZone[id]) throw std::runtime_error("zone already added: " + std::to_string(id));
-        isZone[id] = true;
+        if (id>=(int)isZone.size()) {
+            isZone.resize(id+1,false);
+            adj.resize(id+1,nullptr);
+        }
+        if (isZone[id]) {
+            throw std::runtime_error("zone already added: "+std::to_string(id));
+        }
+        isZone[id]=true;
         zoneCount++;
     }
 
-    // A two-way path between zones a and b that takes `minutes` to walk.
-    void addPath(int a, int b, int minutes) {
+    // a walkway between places a and b that takes this many minutes
+    void addPath(int a,int b,int minutes) {
         check(a);
         check(b);
-        if (a == b) throw std::runtime_error("a path must join two different zones");
-        if (minutes <= 0) throw std::runtime_error("walking minutes must be positive");
-        adj[a] = new Edge{ b, minutes, adj[a] };
-        adj[b] = new Edge{ a, minutes, adj[b] };
+        if (a==b) {
+            throw std::runtime_error("a path must join two different zones");
+        }
+        if (minutes<=0) {
+            throw std::runtime_error("walking minutes must be positive");
+        }
+        addEdge(a,b,minutes);
+        addEdge(b,a,minutes);
     }
 
-    // Dijkstra's algorithm: the shortest walking time from `start` to every zone.
-    // Returns an array indexed by zone id, with UNREACHABLE where there is no route.
-    std::vector<long long> dijkstra(int start) const {
+    // dijkstra's algorithm: the shortest walking time from start to every place.
+    // the answer is an array, answer[place] = minutes, or UNREACHABLE if there's no way there.
+    // the min heap always hands back the closest place we haven't finished yet
+    std::vector<long long> dijkstra(int start) {
         check(start);
-        std::vector<long long> dist(isZone.size(), UNREACHABLE);
-        std::vector<bool> done(isZone.size(), false);
+        std::vector<long long> dist(isZone.size(),UNREACHABLE);
+        std::vector<bool> done(isZone.size(),false);
         MinHeap<int> heap;
-        dist[start] = 0;
-        heap.push(start, 0);
+        dist[start]=0;
+        heap.push(start,0);
+
         while (!heap.empty()) {
-            long long d = heap.peekKey();
-            int zone = heap.pop();
-            if (done[zone]) continue;          // an older, longer entry: skip it
-            done[zone] = true;
-            for (Edge* e = adj[zone]; e != nullptr; e = e->next) {
-                long long candidate = d + e->minutes;
-                if (dist[e->to] == UNREACHABLE || candidate < dist[e->to]) {
-                    dist[e->to] = candidate;
-                    heap.push(e->to, candidate);
+            long long d=heap.peekKey();
+            int zone=heap.pop();
+            if (done[zone]) {
+                continue;   // an old, longer entry for a place we already finished
+            }
+            done[zone]=true;
+
+            Edge* e=adj[zone];
+            while (e!=nullptr) {
+                long long newDist=d+e->minutes;
+                if (dist[e->to]==UNREACHABLE||newDist<dist[e->to]) {
+                    dist[e->to]=newDist;     // found a quicker way there
+                    heap.push(e->to,newDist);
                 }
+                e=e->next;
             }
         }
         return dist;
     }
 
-    // Breadth-first search: can every zone be reached from every other zone?
-    bool allReachable() const {
-        if (zoneCount == 0) return true;
-        int start = 0;
-        while (!isZone[start]) start++;
-        std::vector<bool> seen(isZone.size(), false);
-        std::vector<int> queue;    // an array used as a queue: read from `front`
-        size_t front = 0;
+    // breadth first search: can you walk from one place to every other place?
+    bool allReachable() {
+        if (zoneCount==0) {
+            return true;
+        }
+        int start=0;
+        while (!isZone[start]) {
+            start++;
+        }
+        std::vector<bool> seen(isZone.size(),false);
+        std::vector<int> queue;   // used as a queue: we read from front and add at the back
+        int front=0;
         queue.push_back(start);
-        seen[start] = true;
-        int reached = 0;
-        while (front < queue.size()) {
-            int zone = queue[front++];
+        seen[start]=true;
+        int reached=0;
+
+        while (front<(int)queue.size()) {
+            int zone=queue[front];
+            front++;
             reached++;
-            for (Edge* e = adj[zone]; e != nullptr; e = e->next) {
+            Edge* e=adj[zone];
+            while (e!=nullptr) {
                 if (!seen[e->to]) {
-                    seen[e->to] = true;
+                    seen[e->to]=true;
                     queue.push_back(e->to);
                 }
+                e=e->next;
             }
         }
-        return reached == zoneCount;
+        return reached==zoneCount;
     }
 
-    int size() const { return zoneCount; }
+    int size() {
+        return zoneCount;
+    }
 };
