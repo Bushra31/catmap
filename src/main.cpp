@@ -390,13 +390,21 @@ void mapPage(const httplib::Request& req,httplib::Response& res) {
         here=hereFromCookie(req);
     }
 
+    // the under the hood panel: what each data structure did for this page
+    std::vector<std::string> lines;
+
     data["zones"]=mapZones();
     data["pins"]=mapPins(t);
+    lines.push_back("Dots: "+std::to_string(data["pins"].size())+" place(s) with cats. Each place's cats come from a hash map");
+    lines.push_back("  (place id -> linked list of cat ids), so a place's list is found in O(1) on average.");
     data["here"]=nullptr;
     data["nearest"]=json::array();
     if (here!=-1) {
         data["here"]=placeJson(here);
         data["nearest"]=nearestCats(here,t);
+        lines.push_back("");
+        lines.push_back("Nearest cats: Dijkstra from "+placeName(here)+" over "+std::to_string(store.accounts.map.size())+" places. A min-heap always");
+        lines.push_back("  hands back the closest place not finished yet. Then merge sort puts the cats in walking order.");
     }
 
     // the name search: binary search over the names A to Z, then "did you mean" if nothing starts with it
@@ -409,6 +417,25 @@ void mapPage(const httplib::Request& req,httplib::Response& res) {
         std::vector<int> ids=store.cats.catsAZ();
         NameSearch found=searchNames(names,ids,typed);
         data["nameQuery"]=cleanQuery(typed);
+        std::string looked="";
+        for (int i=0; i<(int)found.steps.size(); i++) {
+            if (i>0) {
+                looked=looked+" -> ";
+            }
+            looked=looked+found.steps[i];
+        }
+        lines.push_back("");
+        lines.push_back("Name search \""+cleanQuery(typed)+"\": an in-order walk of the BST (with our own stack, no recursion)");
+        lines.push_back("  gave "+std::to_string(names.size())+" names A to Z. Binary search looked at: "+looked);
+        lines.push_back("  ("+std::to_string(found.steps.size())+" comparison(s)). "+std::to_string(found.catIds.size())+" name(s) start with it.");
+        if (found.catIds.empty()) {
+            if (found.didYouMean!="") {
+                lines.push_back("  Nothing did, so edit distance (recursion with a memo) checked every name: \""+found.didYouMean+"\" is within 2 edits.");
+            }
+            else {
+                lines.push_back("  Nothing did, and edit distance found no name within 2 edits.");
+            }
+        }
         for (int i=0; i<(int)found.catIds.size(); i++) {
             data["nameResults"].push_back(catRow(found.catIds[i],t,""));
         }
@@ -437,6 +464,8 @@ void mapPage(const httplib::Request& req,httplib::Response& res) {
         }
     }
     if (store.community.isTrait(picked)) {
+        lines.push_back("");
+        lines.push_back("Browse by trait: "+store.community.pickerWorkings(picked));
         std::vector<int> tagged=store.community.catsWithTrait(picked);
         for (int i=0; i<(int)tagged.size(); i++) {
             if (store.cats.exists(tagged[i])) {
@@ -453,7 +482,18 @@ void mapPage(const httplib::Request& req,httplib::Response& res) {
         data["hungry"].push_back(catRow(hungry[i],t,""));
     }
 
+    lines.push_back("");
+    for (int i=0; i<(int)steps.size(); i++) {
+        lines.push_back("Hungriest: "+steps[i]);
+    }
+
     data["recent"]=recentLines(t);
+    lines.push_back("");
+    lines.push_back("Just happened: a circular queue holds the last "+std::to_string(FEED_LENGTH)+" things. "+std::to_string(data["recent"].size())+" slot(s) used,");
+    lines.push_back("  and once it's full, each new thing pushes the oldest one out.");
+    if (workingsOn(req)) {
+        data["workings"]=lines;
+    }
     render(res,"map",data);
 }
 
@@ -621,6 +661,21 @@ void catPage(const httplib::Request& req,httplib::Response& res) {
         chip["id"]=others[i].id;
         chip["label"]=others[i].label;
         data["otherTraits"].push_back(chip);
+    }
+
+    if (workingsOn(req)) {
+        std::vector<std::string> lines;
+        lines.push_back("Cat "+std::to_string(catId)+": found in a hash map by its id, O(1) on average.");
+        lines.push_back("");
+        std::vector<std::string> ranking=store.community.rankingWorkings(catId);
+        for (int i=0; i<(int)ranking.size(); i++) {
+            lines.push_back(ranking[i]);
+        }
+        lines.push_back("");
+        lines.push_back("Timeline: the cat's linked list, newest first, merged with its photos of eating");
+        lines.push_back("  the way merge sort merges two sorted halves.");
+        lines.push_back("Hunger: the last feeding time. Under 3 hours is 3 fish, under 6 is 2, after that 1.");
+        data["workings"]=lines;
     }
 
     data["confirmFeed"]=(done=="askfeed");
@@ -896,7 +951,16 @@ void registerPage(const httplib::Request& req,httplib::Response& res) {
         return;
     }
     int zoneId=toNumber(req.get_param_value("zone"));
-    render(res,"register",registerData(u,zoneId,now(),""));
+    json data=registerData(u,zoneId,now(),"");
+    if (workingsOn(req)&&store.accounts.isZone(zoneId)) {
+        std::vector<std::string> lines;
+        lines.push_back("Cats already at "+placeName(zoneId)+": a hash map from place id to a linked list of cat ids,");
+        lines.push_back("  "+std::to_string(data["candidates"].size())+" cat(s) here, found in O(1) on average.");
+        lines.push_back("A new name is checked with isValidName() before it goes in the log,");
+        lines.push_back("  so | < > can't get into events.log or onto a page.");
+        data["workings"]=lines;
+    }
+    render(res,"register",data);
 }
 
 // adding a cat: check everything first, save the photo as data/photos/cat-<id>.jpg (or .png and so on),
