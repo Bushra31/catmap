@@ -1,0 +1,48 @@
+{# adding a new cat. first they pick where they are (/register?zone=<place id>),
+   then they see the cats already there, in case it's one of those, and the form for a new one.
+   the name box allows 20 characters, the same as the cats module checks #}
+{% extends "layout.html" %}
+{% block navadd %}on{% endblock %}
+{% block content %}
+{% if chosenZone %}
+  <h2 class="title">Add a cat at {{ chosenZone.name }}</h2>
+  {% if error != "" %}<p class="error">{{ error }}</p>{% endif %}
+  <div class="card">
+    <h3>Is it one of these?</h3>
+    {% if length(candidates) > 0 %}
+      {% for c in candidates %}{% include "catrow.html" %}{% endfor %}
+      <p class="hint">If not, add it below.</p>
+    {% else %}
+      <p class="hint">No cats registered here yet.</p>
+    {% endif %}
+  </div>
+  <form method="post" action="/register" enctype="multipart/form-data">
+    <input type="hidden" name="zone" value="{{ chosenZone.id }}">
+    <div class="card">
+      <h3>New cat</h3>
+      <div class="upload">
+        <label for="photo">Tap to take a photo</label><br>
+        <input type="file" id="photo" name="photo" accept="image/*" required>
+      </div>
+      <div class="field">
+        <label for="name">What should we call it?</label>
+        <input type="text" id="name" name="name" maxlength="20" placeholder="Biscuit" autocomplete="off" required>
+      </div>
+      <p class="hint">Anything we should know? Optional, and others can add more later.</p>
+      <div class="chips">
+        {% for t in traits %}<label class="chip"><input type="checkbox" name="trait" value="{{ t.id }}">{{ t.label }}</label>{% endfor %}
+      </div>
+    </div>
+    <div class="buttons"><button class="button" type="submit">Add this cat</button></div>
+  </form>
+  <div class="buttons"><a class="button ghost" href="/register">Pick a different spot</a></div>
+{% else %}
+  <h2 class="title">Add a cat</h2>
+  <div class="card">
+    <h3>Where are you seeing it?</h3>
+    <div class="chips">
+      {% for z in zones %}<a class="chip" href="/register?zone={{ z.id }}">{{ z.name }}</a>{% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

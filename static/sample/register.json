@@ -1,0 +1,43 @@
+{
+  "user": { "loggedIn": true, "nickname": "catfan" },
+  "message": "",
+  "workings": [],
+  "zones": [
+    { "id": 10, "name": "Fresh" },
+    { "id": 11, "name": "VC" },
+    { "id": 12, "name": "VC ground" },
+    { "id": 13, "name": "Amna Hostel" },
+    { "id": 14, "name": "Khadija Hostel" },
+    { "id": 15, "name": "Aitzaaz Hostel" },
+    { "id": 16, "name": "Abu Bakr Hostel" },
+    { "id": 17, "name": "Liaquat Hostel" },
+    { "id": 18, "name": "Iqbal Hostel" },
+    { "id": 19, "name": "Ghauri Hostel" },
+    { "id": 20, "name": "Dining complex" },
+    { "id": 21, "name": "AKB" },
+    { "id": 22, "name": "DBSH" },
+    { "id": 23, "name": "DCE" },
+    { "id": 24, "name": "DEE" },
+    { "id": 25, "name": "DMTS" },
+    { "id": 26, "name": "Sports complex" }
+  ],
+  "chosenZone": { "id": 10, "name": "Fresh" },
+  "candidates": [
+    { "id": 42, "name": "Biscuit", "photo": "/static/sample/cat1.jpg", "hunger": "green", "lastSeen": "Fresh",
+      "lastSeenAt": "5 minutes ago", "lastFed": "1 hour ago", "walk": "" }
+  ],
+  "traits": [
+    { "id": 1, "label": "friendly" },
+    { "id": 2, "label": "shy" },
+    { "id": 3, "label": "playful" },
+    { "id": 4, "label": "foodie" },
+    { "id": 5, "label": "sleepy" },
+    { "id": 6, "label": "dont-pick-up" },
+    { "id": 7, "label": "limping" },
+    { "id": 8, "label": "clingy" },
+    { "id": 9, "label": "aggressive" },
+    { "id": 10, "label": "mischievous" },
+    { "id": 11, "label": "nonchalant" }
+  ],
+  "error": ""
+}
