@@ -1,0 +1,75 @@
+{
+  "user": { "loggedIn": true, "nickname": "catfan" },
+  "message": "",
+  "workings": [],
+  "zones": [
+    { "id": 10, "name": "Fresh", "x": 31.9, "y": 37.8, "w": 8.3, "h": 4.8, "angle": 0 },
+    { "id": 11, "name": "VC", "x": 91.7, "y": 51.4, "w": 6.3, "h": 6.7, "angle": 0 },
+    { "id": 12, "name": "VC ground", "x": 79.5, "y": 37.9, "w": 18.0, "h": 29.7, "angle": 0 },
+    { "id": 13, "name": "Amna Hostel", "x": 25.0, "y": 9.9, "w": 8.8, "h": 4.7, "angle": -25 },
+    { "id": 14, "name": "Khadija Hostel", "x": 21.2, "y": 4.7, "w": 7.7, "h": 4.1, "angle": -25 },
+    { "id": 15, "name": "Aitzaaz Hostel", "x": 43.7, "y": 15.7, "w": 11.2, "h": 3.3, "angle": 0 },
+    { "id": 16, "name": "Abu Bakr Hostel", "x": 10.2, "y": 88.1, "w": 13.2, "h": 6.8, "angle": 0 },
+    { "id": 17, "name": "Liaquat Hostel", "x": 43.8, "y": 6.9, "w": 11.2, "h": 4.3, "angle": 0 },
+    { "id": 18, "name": "Iqbal Hostel", "x": 44.2, "y": 12.0, "w": 11.3, "h": 2.9, "angle": 0 },
+    { "id": 19, "name": "Ghauri Hostel", "x": 32.5, "y": 29.9, "w": 3.0, "h": 10.3, "angle": 0 },
+    { "id": 20, "name": "Dining complex", "x": 42.1, "y": 25.0, "w": 7.5, "h": 4.8, "angle": 25 },
+    { "id": 21, "name": "AKB", "x": 20.0, "y": 45.9, "w": 12.0, "h": 5.5, "angle": 0 },
+    { "id": 22, "name": "DBSH", "x": 19.8, "y": 51.9, "w": 12.4, "h": 4.5, "angle": 0 },
+    { "id": 23, "name": "DCE", "x": 41.0, "y": 56.2, "w": 14.9, "h": 5.1, "angle": 0 },
+    { "id": 24, "name": "DEE", "x": 27.2, "y": 70.7, "w": 16.6, "h": 4.7, "angle": 0 },
+    { "id": 25, "name": "DMTS", "x": 56.4, "y": 70.0, "w": 14.5, "h": 4.5, "angle": 0 },
+    { "id": 26, "name": "Sports complex", "x": 58.6, "y": 29.7, "w": 8.1, "h": 11.4, "angle": 0 }
+  ],
+  "pins": [
+    { "x": 27.5, "y": 33.6, "hunger": "green", "count": 1, "href": "/cat/42", "title": "Biscuit" },
+    { "x": 79.5, "y": 31.9, "hunger": "red", "count": 2, "href": "/?here=12", "title": "Chai, Mano" }
+  ],
+  "here": { "id": 10, "name": "Fresh" },
+  "nearest": [
+    { "id": 42, "name": "Biscuit", "photo": "/static/sample/cat1.jpg", "hunger": "green", "lastSeen": "Fresh",
+      "lastSeenAt": "5 minutes ago", "lastFed": "1 hour ago", "walk": "right here" },
+    { "id": 43, "name": "Chai", "photo": "/static/sample/cat2.jpg", "hunger": "red", "lastSeen": "VC ground",
+      "lastSeenAt": "2 hours ago", "lastFed": "8 hours ago", "walk": "7 min walk" },
+    { "id": 46, "name": "Mano", "photo": "/static/sample/cat1.jpg", "hunger": "orange", "lastSeen": "VC ground",
+      "lastSeenAt": "40 minutes ago", "lastFed": "4 hours ago", "walk": "7 min walk" }
+  ],
+  "hungry": [
+    { "id": 43, "name": "Chai", "photo": "/static/sample/cat2.jpg", "hunger": "red", "lastSeen": "VC ground",
+      "lastSeenAt": "2 hours ago", "lastFed": "8 hours ago", "walk": "" },
+    { "id": 46, "name": "Mano", "photo": "/static/sample/cat1.jpg", "hunger": "orange", "lastSeen": "VC ground",
+      "lastSeenAt": "40 minutes ago", "lastFed": "4 hours ago", "walk": "" },
+    { "id": 42, "name": "Biscuit", "photo": "/static/sample/cat1.jpg", "hunger": "green", "lastSeen": "Fresh",
+      "lastSeenAt": "5 minutes ago", "lastFed": "1 hour ago", "walk": "" }
+  ],
+  "recent": [
+    { "text": "Biscuit was seen at Fresh", "when": "5 minutes ago" },
+    { "text": "Mano was seen at VC ground", "when": "40 minutes ago" },
+    { "text": "Biscuit was fed", "when": "1 hour ago" },
+    { "text": "Chai was seen at VC ground", "when": "2 hours ago" }
+  ],
+  "nameQuery": "bis",
+  "nameResults": [
+    { "id": 42, "name": "Biscuit", "photo": "/static/sample/cat1.jpg", "hunger": "green", "lastSeen": "Fresh",
+      "lastSeenAt": "5 minutes ago", "lastFed": "1 hour ago", "walk": "" }
+  ],
+  "didYouMean": null,
+  "traits": [
+    { "id": 1, "label": "friendly", "on": false },
+    { "id": 2, "label": "shy", "on": false },
+    { "id": 3, "label": "playful", "on": false },
+    { "id": 4, "label": "foodie", "on": true },
+    { "id": 5, "label": "sleepy", "on": false },
+    { "id": 6, "label": "dont-pick-up", "on": false },
+    { "id": 7, "label": "limping", "on": false },
+    { "id": 8, "label": "clingy", "on": false },
+    { "id": 9, "label": "aggressive", "on": false },
+    { "id": 10, "label": "mischievous", "on": false },
+    { "id": 11, "label": "nonchalant", "on": false }
+  ],
+  "pickedTrait": { "id": 4, "label": "foodie", "tip": "Comes running at meal times, so don't overfeed it." },
+  "traitResults": [
+    { "id": 42, "name": "Biscuit", "photo": "/static/sample/cat1.jpg", "hunger": "green", "lastSeen": "Fresh",
+      "lastSeenAt": "5 minutes ago", "lastFed": "1 hour ago", "walk": "" }
+  ]
+}

@@ -1,0 +1,13 @@
+{# one cat in a list: photo, name, where and when it was last seen, and the hunger fish.
+   the screens include this inside a for loop, with c as the cat #}
+<a class="row" href="/cat/{{ c.id }}">
+  {% if c.photo != "" %}<img class="photo" src="{{ c.photo }}" alt="">{% else %}<span class="photo"></span>{% endif %}
+  <span class="info">
+    <span class="nameline"><b>{{ c.name }}</b>{% if c.walk != "" %}<span class="walk">{{ c.walk }}</span>{% endif %}</span>
+    <small>{{ c.lastSeen }}, seen {{ c.lastSeenAt }}</small>
+    <span class="fedline">
+      <span class="meter {{ c.hunger }}" role="img" aria-label="Fed {{ c.lastFed }}">{% include "fish.svg" %}{% include "fish.svg" %}{% include "fish.svg" %}</span>
+      <small>fed {{ c.lastFed }}</small>
+    </span>
+  </span>
+</a>

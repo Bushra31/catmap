@@ -1,0 +1,95 @@
+{# the main screen: the campus map with a dot wherever cats were last seen, then the cards under it.
+   tapping a place goes to /?here=<place id>, so the server can show the nearest cats.
+   map.js does the dragging and zooming, using the ids vp and stage #}
+{% extends "layout.html" %}
+{% block navmap %}on{% endblock %}
+{% block content %}
+<div class="card mapcard">
+  <div class="maphead">
+    {% if here %}
+      <span class="youre">You're at <b>{{ here.name }}</b></span><a class="clear" href="/">Clear</a>
+    {% else %}
+      <span><b>Where are you?</b> Tap a place on the map.</span>
+    {% endif %}
+  </div>
+  <div class="viewport" id="vp">
+    <div class="stage" id="stage">
+      {% include "map.svg" %}
+      {% for z in zones %}
+        <a class="spot{% if here %}{% if here.id == z.id %} here{% endif %}{% endif %}" href="/?here={{ z.id }}"
+           style="left: {{ z.x }}%; top: {{ z.y }}%; width: {{ z.w }}%; height: {{ z.h }}%;
+                  transform: translate(-50%, -50%) rotate({{ z.angle }}deg)"
+           title="{{ z.name }}" aria-label="{{ z.name }}"></a>
+      {% endfor %}
+      {% for p in pins %}
+        <a class="pin {{ p.hunger }}" href="{{ p.href }}" title="{{ p.title }}"
+           style="left: {{ p.x }}%; top: {{ p.y }}%">{% if p.count > 1 %}{{ p.count }}{% else %}{% include "catface.svg" %}{% endif %}</a>
+      {% endfor %}
+    </div>
+    <div class="zoomctl">
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button type="button" data-zoom="out" aria-label="Zoom out">&minus;</button>
+      <button type="button" data-zoom="fit" aria-label="Whole campus">&#10530;</button>
+    </div>
+  </div>
+  <div class="keys">
+    <span><i class="key" style="background: var(--m-dept)"></i>Departments</span>
+    <span><i class="key" style="background: var(--m-hostel)"></i>Hostels</span>
+    <span><i class="key" style="background: var(--m-food)"></i>Food</span>
+    <span><i class="key" style="background: var(--m-sport)"></i>Sport</span>
+  </div>
+</div>
+<script src="/static/map.js"></script>
+
+{% if here %}
+<div class="card">
+  <h3>Nearest cats</h3>
+  {% for c in nearest %}{% include "catrow.html" %}{% endfor %}
+  {% if length(nearest) == 0 %}<p class="hint">No cats seen anywhere yet.</p>{% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h3>Find a cat</h3>
+  <form class="search" method="get" action="/">
+    <input type="text" name="q" value="{{ nameQuery }}" placeholder="Type a cat's name" aria-label="A cat's name" autocomplete="off">
+    <button class="button" type="submit">Search</button>
+  </form>
+  {% if nameQuery != "" %}
+    {% if length(nameResults) > 0 %}
+      <p class="matched">{% if length(nameResults) == 1 %}1 cat{% else %}{{ length(nameResults) }} cats{% endif %} found</p>
+      {% for c in nameResults %}{% include "catrow.html" %}{% endfor %}
+    {% else %}
+      <p class="error">No cat called &ldquo;{{ nameQuery }}&rdquo;.{% if didYouMean %} Did you mean <a href="/?q={{ didYouMean }}">{{ didYouMean }}</a>?{% endif %}</p>
+    {% endif %}
+  {% endif %}
+  <p class="hint">Or browse by trait</p>
+  <div class="chips scroll">
+    {% for t in traits %}
+      {% if t.on %}<a class="chip on" href="/">{{ t.label }}</a>{% else %}<a class="chip" href="/?trait={{ t.id }}">{{ t.label }}</a>{% endif %}
+    {% endfor %}
+  </div>
+  {% if pickedTrait %}
+    {% if length(traitResults) > 0 %}
+      <p class="matched">{% if length(traitResults) == 1 %}1 cat{% else %}{{ length(traitResults) }} cats{% endif %} tagged &ldquo;{{ pickedTrait.label }}&rdquo;. {{ pickedTrait.tip }}</p>
+      {% for c in traitResults %}{% include "catrow.html" %}{% endfor %}
+    {% else %}
+      <p class="error">No cat is tagged &ldquo;{{ pickedTrait.label }}&rdquo; yet.</p>
+    {% endif %}
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Hungriest right now</h3>
+  {% for c in hungry %}{% include "catrow.html" %}{% endfor %}
+  {% if length(hungry) == 0 %}<p class="hint">No cats added yet.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h3>Just happened</h3>
+  <ul class="timeline">
+    {% for r in recent %}<li>{{ r.text }}<span>{{ r.when }}</span></li>{% endfor %}
+  </ul>
+  {% if length(recent) == 0 %}<p class="hint">Nothing yet.</p>{% endif %}
+</div>
+{% endblock %}
