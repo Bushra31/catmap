@@ -311,10 +311,12 @@ json mapZones() {
 }
 
 // every cat, nearest first: dijkstra gives the walking minutes from here to every place,
-// then the cats at each place get those minutes and merge sort puts them in order
+// then the cats at each place get those minutes and merge sort puts them in order.
+// (the list isn't called near: windows.h turns the words near and far into nothing, left over
+// from old 16-bit windows, so a variable called near breaks the build on windows only)
 json nearestCats(int here,long long t) {
     std::vector<long long> minutes=store.accounts.map.dijkstra(here);
-    std::vector<NearCat> near;
+    std::vector<NearCat> nearby;
     std::vector<int> zones=store.accounts.zoneIds();
     for (int i=0; i<(int)zones.size(); i++) {
         if (zones[i]>=(int)minutes.size()||minutes[zones[i]]==UNREACHABLE) {
@@ -325,17 +327,17 @@ json nearestCats(int here,long long t) {
             NearCat n;
             n.catId=catsHere[j];
             n.minutes=minutes[zones[i]];
-            near.push_back(n);
+            nearby.push_back(n);
         }
     }
-    mergeSort(near,closerFirst);
+    mergeSort(nearby,closerFirst);
     json list=json::array();
-    for (int i=0; i<(int)near.size()&&i<NEAREST_SHOWN; i++) {
+    for (int i=0; i<(int)nearby.size()&&i<NEAREST_SHOWN; i++) {
         std::string walk="right here";
-        if (near[i].minutes>0) {
-            walk=std::to_string(near[i].minutes)+" min walk";
+        if (nearby[i].minutes>0) {
+            walk=std::to_string(nearby[i].minutes)+" min walk";
         }
-        list.push_back(catRow(near[i].catId,t,walk));
+        list.push_back(catRow(nearby[i].catId,t,walk));
     }
     return list;
 }
