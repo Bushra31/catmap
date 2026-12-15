@@ -1,0 +1,27 @@
+{# the frame every screen sits inside: logo at the top, the message line, the screen itself,
+   the under the hood panel when it's switched on, and the nav bar for people who are signed in.
+   a screen fills the content block, and marks its own nav link by filling the navmap or navadd block with on #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CatMap</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='%23CA7C4C' stroke='%233A241C' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="top"><a class="logo" href="/"><span class="logomark">{% include "catface.svg" %}</span>CatMap</a></header>
+    {% if message != "" %}<div class="message">{{ message }}</div>{% endif %}
+    {% block content %}{% endblock %}
+    {% if length(workings) > 0 %}
+    <details class="workings"><summary>Under the hood</summary><pre>{% for line in workings %}{{ line }}
+{% endfor %}</pre></details>
+    {% endif %}
+  </div>
+  {% if user.loggedIn %}
+  <nav class="nav"><a href="/" class="{% block navmap %}{% endblock %}">Map</a><a href="/register" class="{% block navadd %}{% endblock %}">Add a cat</a></nav>
+  {% endif %}
+</body>
+</html>
