@@ -72,3 +72,17 @@ SPOT|23|492|652|179|59|0|560|598
 SPOT|24|327|820|199|54|0|300|866
 SPOT|25|677|812|174|52|0|700|748
 SPOT|26|703|344|97|132|0|628|350
+
+# the traits people can tag cats with: TRAITDEF|id|label|kind|care tip
+# kind is personality, habit or care
+TRAITDEF|1|friendly|personality|Happy to be petted.
+TRAITDEF|2|shy|personality|Give it space and let it come to you.
+TRAITDEF|3|playful|personality|Loves chasing a leaf or a string.
+TRAITDEF|4|foodie|habit|Comes running at meal times, so don't overfeed it.
+TRAITDEF|5|sleepy|habit|Usually found napping. Let it rest.
+TRAITDEF|6|dont-pick-up|care|Scratches when lifted. Pet it gently instead.
+TRAITDEF|7|limping|care|Moving oddly. Tell the campus vet if it gets worse.
+TRAITDEF|8|clingy|personality|Follows people around and wants attention.
+TRAITDEF|9|aggressive|care|May hiss or swipe. Keep your hands back.
+TRAITDEF|10|mischievous|personality|Gets into bags and bins. Keep food out of reach.
+TRAITDEF|11|nonchalant|personality|Doesn't mind people and carries on with its day.
