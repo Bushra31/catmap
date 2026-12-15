@@ -36,12 +36,14 @@
 {% endif %}
 
 {% if askFeedPhoto %}
-<div class="askbar">
+<div class="askbar photoask">
   <span>Add a photo of it eating?</span>
   <form method="post" action="/cat/{{ cat.id }}/feedphoto" enctype="multipart/form-data">
     <input type="file" name="photo" accept="image/*" required>
-    <button type="submit">Add photo</button>
-    <a href="/cat/{{ cat.id }}">Not now</a>
+    <div class="askbuttons">
+      <button class="main" type="submit">Add photo</button>
+      <a href="/cat/{{ cat.id }}">Not now</a>
+    </div>
   </form>
 </div>
 {% endif %}
