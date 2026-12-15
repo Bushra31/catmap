@@ -1,5 +1,14 @@
 #include "Community.h"
 
+// the rules for the two merge sorts below. a function says whether a comes before b
+bool moreAgreedFirst(TraitView a,TraitView b) {
+    return a.count>b.count;
+}
+
+bool smallerCatIdFirst(int a,int b) {
+    return a<b;
+}
+
 // a line with the wrong number of fields gets refused before anything changes
 void Community::need(std::vector<std::string> f,int count) {
     if ((int)f.size()!=count) {
@@ -69,7 +78,17 @@ bool Community::apply(std::vector<std::string> f) {
                 return true;   // they already agree, so nothing changes
             }
             agrees.put(key,true);
-            traitCounts.put(countKey(catId,traitId),agreeCount(catId,traitId)+1);
+            int count=agreeCount(catId,traitId)+1;
+            traitCounts.put(countKey(catId,traitId),count);
+            if (count==1) {
+                // the first person to tag this cat with it, so the cat joins the trait's list
+                LinkedList<int>* cats=taggedCats.find(traitId);
+                if (cats==nullptr) {
+                    taggedCats.put(traitId,LinkedList<int>());
+                    cats=taggedCats.find(traitId);
+                }
+                cats->insertEnd(catId);
+            }
         }
         else {
             if (!agrees.contains(key)) {
@@ -78,7 +97,8 @@ bool Community::apply(std::vector<std::string> f) {
             agrees.remove(key);
             int count=agreeCount(catId,traitId)-1;
             if (count==0) {
-                traitCounts.remove(countKey(catId,traitId));   // nobody agrees any more
+                traitCounts.remove(countKey(catId,traitId));   // nobody agrees any more,
+                taggedCats.find(traitId)->remove(catId);       // so the cat leaves the trait's list
             }
             else {
                 traitCounts.put(countKey(catId,traitId),count);
@@ -150,4 +170,69 @@ std::string Community::tapLine(int catId,int traitId,int userId) {
         onOff="off";   // tapping again takes it back
     }
     return "TRAIT|"+std::to_string(catId)+"|"+std::to_string(traitId)+"|"+std::to_string(userId)+"|"+onOff;
+}
+
+// this cat's traits with at least 3 agreements, in the order they were defined
+std::vector<TraitView> Community::strongTraits(int catId) {
+    std::vector<TraitView> strong;
+    std::vector<TraitView> all=traitsFor(catId,-1);   // -1 = nobody, we only need the counts here
+    for (int i=0; i<(int)all.size(); i++) {
+        if (all[i].count>=BADGE_AGREEMENTS) {
+            strong.push_back(all[i]);
+        }
+    }
+    return strong;
+}
+
+// merge sort is stable, so two traits with the same count stay in the order they were defined
+std::vector<TraitView> Community::badges(int catId) {
+    std::vector<TraitView> strong=strongTraits(catId);
+    mergeSort(strong,moreAgreedFirst);
+    std::vector<TraitView> top;
+    for (int i=0; i<(int)strong.size()&&i<MAX_BADGES; i++) {
+        top.push_back(strong[i]);
+    }
+    return top;
+}
+
+std::vector<int> Community::catsWithTrait(int traitId) {
+    std::vector<int> cats;
+    LinkedList<int>* list=taggedCats.find(traitId);
+    if (list==nullptr) {
+        return cats;
+    }
+    cats=list->toVector();
+    mergeSort(cats,smallerCatIdFirst);
+    return cats;
+}
+
+// like "before: shy 3, friendly 4" and "after:  friendly 4, shy 3"
+std::vector<std::string> Community::rankingWorkings(int catId) {
+    std::vector<TraitView> before=strongTraits(catId);
+    std::vector<TraitView> after=before;
+    mergeSort(after,moreAgreedFirst);
+    std::string beforeLine="";
+    std::string afterLine="";
+    for (int i=0; i<(int)before.size(); i++) {
+        if (i>0) {
+            beforeLine=beforeLine+", ";
+            afterLine=afterLine+", ";
+        }
+        beforeLine=beforeLine+before[i].trait.label+" "+std::to_string(before[i].count);
+        afterLine=afterLine+after[i].trait.label+" "+std::to_string(after[i].count);
+    }
+    if (before.empty()) {
+        beforeLine="(none)";
+        afterLine="(none)";
+    }
+    std::vector<std::string> lines;
+    lines.push_back("badges: merge sort over the "+std::to_string(before.size())+" trait(s) with 3+ agreements, most first, keep the top 3");
+    lines.push_back("  before: "+beforeLine);
+    lines.push_back("  after:  "+afterLine);
+    return lines;
+}
+
+std::string Community::pickerWorkings(int traitId) {
+    int count=(int)catsWithTrait(traitId).size();
+    return "hash map: trait "+std::to_string(traitId)+" -> "+std::to_string(count)+" cat id(s), O(1) average, then merge sorted by id";
 }

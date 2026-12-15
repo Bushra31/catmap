@@ -150,3 +150,81 @@ TEST_CASE("lots of people agreeing and taking it back") {
     CHECK(c.doesAgree(42,1,1));
     CHECK_FALSE(c.doesAgree(42,1,2));
 }
+
+// gets n different people to agree cat has trait
+void communityTestAgree(Community& c,int cat,int trait,int n) {
+    for (int user=1; user<=n; user++) {
+        communityTestTap(c,cat,trait,user,"on");
+    }
+}
+
+TEST_CASE("badges need 3 people, and come most agreed first") {
+    Community c;
+    communityTestDefine(c);
+    communityTestAgree(c,42,1,4);   // friendly 4
+    communityTestAgree(c,42,2,2);   // shy 2, not enough for a badge
+    communityTestAgree(c,42,4,5);   // foodie 5
+    std::vector<TraitView> b=c.badges(42);
+    REQUIRE(b.size()==2);
+    CHECK(b[0].trait.label=="foodie");
+    CHECK(b[0].count==5);
+    CHECK(b[1].trait.label=="friendly");
+    CHECK(c.badges(99).empty());
+}
+
+TEST_CASE("badges with the same count stay in defined order, and there are at most 3") {
+    Community c;
+    communityTestDefine(c);
+    communityTestAgree(c,42,4,3);   // foodie 3
+    communityTestAgree(c,42,2,3);   // shy 3
+    communityTestAgree(c,42,1,3);   // friendly 3
+    communityTestAgree(c,42,3,6);   // playful 6
+    std::vector<TraitView> b=c.badges(42);
+    REQUIRE(b.size()==3);
+    CHECK(b[0].trait.label=="playful");
+    CHECK(b[1].trait.label=="friendly");   // friendly, shy, foodie all have 3: defined order
+    CHECK(b[2].trait.label=="shy");        // foodie was 4th, so it doesn't make the top 3
+}
+
+TEST_CASE("a badge goes away when people take it back") {
+    Community c;
+    communityTestDefine(c);
+    communityTestAgree(c,42,1,3);
+    CHECK(c.badges(42).size()==1);
+    communityTestTap(c,42,1,2,"off");
+    CHECK(c.badges(42).empty());
+}
+
+TEST_CASE("catsWithTrait comes back sorted, and a cat leaves when nobody agrees any more") {
+    Community c;
+    communityTestDefine(c);
+    communityTestTap(c,50,4,1,"on");
+    communityTestTap(c,7,4,1,"on");
+    communityTestTap(c,23,4,2,"on");
+    communityTestTap(c,23,4,3,"on");   // a second person, the cat's only in the list once
+    CHECK(c.catsWithTrait(4)==std::vector<int>{7,23,50});
+    communityTestTap(c,23,4,2,"off");
+    CHECK(c.catsWithTrait(4)==std::vector<int>{7,23,50});   // user 3 still agrees
+    communityTestTap(c,23,4,3,"off");
+    CHECK(c.catsWithTrait(4)==std::vector<int>{7,50});
+    CHECK(c.catsWithTrait(2).empty());    // a trait nobody used
+    CHECK(c.catsWithTrait(99).empty());   // no such trait
+}
+
+TEST_CASE("the under the hood lines") {
+    Community c;
+    communityTestDefine(c);
+    communityTestAgree(c,42,2,3);   // shy 3
+    communityTestAgree(c,42,1,4);   // friendly 4
+    std::vector<std::string> lines=c.rankingWorkings(42);
+    REQUIRE(lines.size()==3);
+    CHECK(lines[1]=="  before: friendly 4, shy 3");   // defined order
+    CHECK(lines[2]=="  after:  friendly 4, shy 3");
+    communityTestAgree(c,42,2,5);   // shy goes up to 5
+    lines=c.rankingWorkings(42);
+    CHECK(lines[1]=="  before: friendly 4, shy 5");
+    CHECK(lines[2]=="  after:  shy 5, friendly 4");
+    CHECK(c.rankingWorkings(99)[1]=="  before: (none)");
+    CHECK(c.pickerWorkings(2)=="hash map: trait 2 -> 1 cat id(s), O(1) average, then merge sorted by id");
+}
+
