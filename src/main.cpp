@@ -17,6 +17,8 @@ const int NEAREST_SHOWN=5;     // the nearest cats card shows this many
 const int HUNGRY_SHOWN=3;      // and the hungriest card this many
 const int HERE_SECONDS=3600;   // "you're at" is forgotten after an hour, cause people move around
 const int TIMELINE_SHOWN=20;   // a cat's page shows this many things that happened to it
+const int MAX_PHOTO_BYTES=10*1024*1024;    // photos up to 10 MB, a phone camera's are 2 to 8
+const int MAX_UPLOAD_BYTES=12*1024*1024;   // a whole form with its photo. bigger gets refused straight away
 
 // all of CatMap's data, built from the event log when the server starts
 Store store;
@@ -468,6 +470,15 @@ std::string doneMessage(std::string done) {
     if (done=="toomany") {
         return "That's 5 feedings from you in 10 minutes. Try again in a bit.";
     }
+    if (done=="added") {
+        return "Cat added. Thank you!";
+    }
+    if (done=="photo") {
+        return "Photo added. Thank you!";
+    }
+    if (done=="badphoto") {
+        return "That file isn't a photo CatMap can show. Try a JPG or PNG under 10 MB.";
+    }
     if (done=="removed") {
         return "Photo taken down.";
     }
@@ -514,8 +525,8 @@ json catTimeline(int catId,long long t) {
         if (i>=(int)events.size()) {
             takePhoto=true;
         }
-        else if (j<(int)photos.size()&&photos[j].time>events[i].time) {
-            takePhoto=true;
+        else if (j<(int)photos.size()&&photos[j].time>=events[i].time) {
+            takePhoto=true;   // on a tie the photo wins, cause it's always added after the feeding
         }
         json line;
         if (takePhoto) {
@@ -613,7 +624,7 @@ void catPage(const httplib::Request& req,httplib::Response& res) {
     }
 
     data["confirmFeed"]=(done=="askfeed");
-    data["askFeedPhoto"]=false;
+    data["askFeedPhoto"]=(done=="fed");   // right after feeding, offer to add a photo of it eating
     data["timeline"]=catTimeline(catId,t);
     render(res,"cat",data);
 }
@@ -756,6 +767,182 @@ void feedPhotoRemoveForm(const httplib::Request& req,httplib::Response& res) {
 }
 
 // ---------- photos ----------
+
+// what kind of photo some uploaded bytes are, from the first few bytes, which every jpg, png, webp
+// and gif file starts with. "jpg", "png", "webp", "gif", or "" for anything else, even if the
+// file's name ends in .jpg. that way only real photos get saved
+std::string photoKind(std::string bytes) {
+    if (bytes.size()<12) {
+        return "";
+    }
+    unsigned char b0=(unsigned char)bytes[0];
+    unsigned char b1=(unsigned char)bytes[1];
+    unsigned char b2=(unsigned char)bytes[2];
+    if (b0==0xFF&&b1==0xD8&&b2==0xFF) {
+        return "jpg";
+    }
+    if (b0==0x89&&bytes.substr(1,3)=="PNG") {
+        return "png";
+    }
+    if (bytes.substr(0,4)=="GIF8") {
+        return "gif";
+    }
+    if (bytes.substr(0,4)=="RIFF"&&bytes.substr(8,4)=="WEBP") {
+        return "webp";
+    }
+    return "";
+}
+
+// the photo that came with a form, or "" if there wasn't one
+std::string uploadedPhoto(const httplib::Request& req) {
+    if (!req.form.has_file("photo")) {
+        return "";
+    }
+    return req.form.get_file("photo").content;
+}
+
+// the error for an uploaded photo, or "" if it's fine
+std::string photoProblem(std::string bytes) {
+    if (bytes=="") {
+        return "Add a photo of the cat, so people can recognise it";
+    }
+    if ((int)bytes.size()>MAX_PHOTO_BYTES) {
+        return "That photo is too big. Try one under 10 MB";
+    }
+    if (photoKind(bytes)=="") {
+        return "That file isn't a photo CatMap can show. Try a JPG or PNG";
+    }
+    return "";
+}
+
+// saves a photo as data/photos/<file>. false if it couldn't be written
+bool savePhoto(std::string file,std::string bytes) {
+    std::ofstream out("data/photos/"+file,std::ios::binary);
+    if (!out) {
+        return false;
+    }
+    out.write(bytes.data(),(std::streamsize)bytes.size());
+    out.close();
+    return !out.fail();
+}
+
+// a photo of the cat eating, from the "Add a photo of it eating?" bar after feeding
+void feedPhotoForm(const httplib::Request& req,httplib::Response& res) {
+    std::lock_guard<std::mutex> hold(dataLock);
+    User* u=currentUser(req);
+    if (u==nullptr) {
+        res.set_redirect("/hello");
+        return;
+    }
+    int catId=catFromAddress(req);
+    if (catId==-1) {
+        noSuchCat(res);
+        return;
+    }
+    std::string back="/cat/"+std::to_string(catId);
+    std::string bytes=uploadedPhoto(req);
+    if (photoProblem(bytes)!="") {
+        res.set_redirect(back+"?done=badphoto");
+        return;
+    }
+    int photoId=store.feeding.nextPhotoId();
+    std::string file="fed-"+std::to_string(photoId)+"."+photoKind(bytes);
+    if (!savePhoto(file,bytes)) {
+        res.set_redirect(back+"?done=badphoto");
+        return;
+    }
+    store.record("FEEDPHOTO|"+std::to_string(photoId)+"|"+std::to_string(catId)+"|"+file+"|"+std::to_string(u->id)+"|"+std::to_string(now()));
+    res.set_redirect(back+"?done=photo");
+}
+
+// ---------- adding a cat ----------
+
+// what the add-a-cat screen shows. zoneId -1 = they haven't picked where they are yet
+json registerData(User* u,int zoneId,long long t,std::string error) {
+    json data=pageData(u);
+    data["zones"]=json::array();
+    std::vector<int> zones=store.accounts.zoneIds();
+    for (int i=0; i<(int)zones.size(); i++) {
+        data["zones"].push_back(placeJson(zones[i]));
+    }
+    data["chosenZone"]=nullptr;
+    data["candidates"]=json::array();
+    if (store.accounts.isZone(zoneId)) {
+        data["chosenZone"]=placeJson(zoneId);
+        // the cats already seen here, in case it's one of them. a hash map lookup and a linked list
+        std::vector<int> catsHere=store.cats.catsAt(zoneId);
+        for (int i=0; i<(int)catsHere.size(); i++) {
+            data["candidates"].push_back(catRow(catsHere[i],t,""));
+        }
+    }
+    data["traits"]=json::array();
+    std::vector<Trait> traits=store.community.allTraits();
+    for (int i=0; i<(int)traits.size(); i++) {
+        json chip;
+        chip["id"]=traits[i].id;
+        chip["label"]=traits[i].label;
+        data["traits"].push_back(chip);
+    }
+    data["error"]=error;
+    return data;
+}
+
+// /register asks where they are. /register?zone=<place> shows the cats there and the form
+void registerPage(const httplib::Request& req,httplib::Response& res) {
+    std::lock_guard<std::mutex> hold(dataLock);
+    User* u=currentUser(req);
+    if (u==nullptr) {
+        res.set_redirect("/hello");
+        return;
+    }
+    int zoneId=toNumber(req.get_param_value("zone"));
+    render(res,"register",registerData(u,zoneId,now(),""));
+}
+
+// adding a cat: check everything first, save the photo as data/photos/cat-<id>.jpg (or .png and so on),
+// then a CAT line, and a TRAIT line for each trait they ticked
+void registerForm(const httplib::Request& req,httplib::Response& res) {
+    std::lock_guard<std::mutex> hold(dataLock);
+    User* u=currentUser(req);
+    if (u==nullptr) {
+        res.set_redirect("/hello");
+        return;
+    }
+    long long t=now();
+    int zoneId=toNumber(req.form.get_field("zone"));
+    if (!store.accounts.isZone(zoneId)) {
+        res.set_redirect("/register");
+        return;
+    }
+    std::string name=store.cats.cleanName(req.form.get_field("name"));
+    std::string bytes=uploadedPhoto(req);
+    std::string error="";
+    if (!store.cats.isValidName(name)) {
+        error="Pick a name of 1 to 20 letters, numbers or spaces";
+    }
+    else {
+        error=photoProblem(bytes);
+    }
+    int catId=store.cats.nextCatId();
+    std::string file="cat-"+std::to_string(catId)+"."+photoKind(bytes);
+    if (error==""&&!savePhoto(file,bytes)) {
+        error="Couldn't save the photo. Try again";
+    }
+    if (error!="") {
+        render(res,"register",registerData(u,zoneId,t,error));
+        return;
+    }
+    store.record("CAT|"+std::to_string(catId)+"|"+std::to_string(zoneId)+"|"+name+"|"+file+"|"+std::to_string(u->id)+"|"+std::to_string(t));
+    std::vector<std::string> ticked=req.form.get_fields("trait");
+    for (int i=0; i<(int)ticked.size(); i++) {
+        int traitId=toNumber(ticked[i]);
+        if (store.community.isTrait(traitId)&&!store.community.doesAgree(catId,traitId,u->id)) {
+            store.record(store.community.tapLine(catId,traitId,u->id));
+        }
+    }
+    res.set_header("Set-Cookie",hereCookie(zoneId));   // they're there, so the map knows too
+    res.set_redirect("/cat/"+std::to_string(catId)+"?done=added");
+}
 
 // "image/jpeg" for a .jpg and so on, or "" for anything that isn't a photo
 std::string photoType(std::string file) {
@@ -916,6 +1103,15 @@ void workingsSwitch(const httplib::Request& req,httplib::Response& res) {
     res.set_redirect("/");
 }
 
+// httplib calls this for every error page. only one needs words added: a form bigger than
+// MAX_UPLOAD_BYTES is refused before any page sees it, and would otherwise come back blank.
+// the request isn't needed, so its name is left out
+void errorPage(const httplib::Request&,httplib::Response& res) {
+    if (res.status==413) {
+        res.set_content("That photo is too big for CatMap. Go back and pick one under 10 MB.","text/plain; charset=utf-8");
+    }
+}
+
 #ifdef _WIN32
 // httplib normally turns on SO_REUSEADDR, and on windows that lets a second program
 // take a port that's already in use, so two CatMap windows would both "run".
@@ -929,6 +1125,8 @@ int main() {
     std::cout<<"Replayed "<<store.linesReplayed()<<" events from data/events.log\n";
 
     httplib::Server server;
+    server.set_payload_max_length(MAX_UPLOAD_BYTES);
+    server.set_error_handler(errorPage);
 
     // style.css, map.js, the fonts and the sample files come straight from the static folder
     server.set_mount_point("/static","static");
@@ -940,6 +1138,9 @@ int main() {
     server.Post("/cat/([0-9]+)/trait",traitForm);
     server.Post("/cat/([0-9]+)/photo",catPhotoForm);
     server.Post("/cat/([0-9]+)/feedphoto/remove",feedPhotoRemoveForm);
+    server.Post("/cat/([0-9]+)/feedphoto",feedPhotoForm);
+    server.Get("/register",registerPage);
+    server.Post("/register",registerForm);
     server.Get("/photos/([a-z0-9.-]+)",photoFile);
     server.Get("/hello",helloPage);
     server.Post("/hello",helloForm);
