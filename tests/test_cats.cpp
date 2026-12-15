@@ -209,6 +209,55 @@ TEST_CASE("lines for other modules aren't ours") {
     CHECK_FALSE(c.apply({"FEEDPHOTO","1","1","p.jpg","1","1795392000"}));
 }
 
+TEST_CASE("catsAZ gives the cats A to Z") {
+    Cats c;
+    catsTestAdd(c,1,CATS_FRESH,"Mano",1,CATS_T0);
+    catsTestAdd(c,2,CATS_FRESH,"Biscuit",1,CATS_T0);
+    catsTestAdd(c,3,CATS_VC,"Tom",1,CATS_T0);
+    catsTestAdd(c,4,CATS_VC,"Chai",1,CATS_T0);
+    catsTestAdd(c,5,CATS_AMNA,"Ginger",1,CATS_T0);
+    CHECK(c.catsAZ()==std::vector<int>{2,4,5,1,3});
+    CHECK(c.namesAZ()==std::vector<std::string>{"biscuit","chai","ginger","mano","tom"});
+    catsTestSee(c,1,CATS_AMNA,1,CATS_T0+60);   // moving doesn't change the names
+    CHECK(c.catsAZ()==std::vector<int>{2,4,5,1,3});
+}
+
+TEST_CASE("caps don't change where a name sorts") {
+    Cats c;
+    catsTestAdd(c,1,CATS_FRESH,"chai",1,CATS_T0);
+    catsTestAdd(c,2,CATS_FRESH,"BISCUIT",1,CATS_T0);
+    catsTestAdd(c,3,CATS_FRESH,"Apple",1,CATS_T0);
+    CHECK(c.namesAZ()==std::vector<std::string>{"apple","biscuit","chai"});
+    CHECK(c.catsAZ()==std::vector<int>{3,2,1});
+    CHECK(c.find(2)->name=="BISCUIT");   // the page still shows it the way it was typed
+}
+
+TEST_CASE("two cats with the same name") {
+    Cats c;
+    catsTestAdd(c,1,CATS_FRESH,"Biscuit",1,CATS_T0);
+    catsTestAdd(c,2,CATS_FRESH,"Chai",1,CATS_T0);
+    catsTestAdd(c,3,CATS_VC,"biscuit",1,CATS_T0);
+    CHECK(c.withName("Biscuit")==std::vector<int>{1,3});   // oldest first
+    CHECK(c.withName("BISCUIT")==std::vector<int>{1,3});
+    CHECK(c.withName("chai")==std::vector<int>{2});
+    CHECK(c.withName("tom").empty());
+    CHECK(c.catsAZ()==std::vector<int>{1,3,2});
+}
+
+TEST_CASE("no cats yet") {
+    Cats c;
+    CHECK(c.catsAZ().empty());
+    CHECK(c.namesAZ().empty());
+    CHECK(c.withName("Biscuit").empty());
+}
+
+TEST_CASE("a refused line doesn't end up in catsAZ") {
+    Cats c;
+    catsTestAdd(c,1,CATS_FRESH,"Biscuit",1,CATS_T0);
+    CHECK_THROWS(c.apply({"CAT","1","11","Again","","1",std::to_string(CATS_T0)}));
+    CHECK(c.namesAZ()==std::vector<std::string>{"biscuit"});
+}
+
 TEST_CASE("cat ids only go up") {
     Cats c;
     catsTestAdd(c,5,CATS_FRESH,"Biscuit",1,CATS_T0);
@@ -273,4 +322,14 @@ TEST_CASE("1000 cats moving around the places") {
         total=total+(int)here.size();
     }
     CHECK(total==1000);   // and on no other list
+    std::vector<std::string> names=c.namesAZ();
+    REQUIRE(names.size()==1000);
+    bool sorted=true;
+    for (int i=1; i<(int)names.size(); i++) {
+        if (names[i-1]>names[i]) {
+            sorted=false;
+        }
+    }
+    CHECK(sorted);
+    CHECK(c.catsAZ().size()==1000);
 }

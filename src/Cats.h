@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include "dsa/LinkedList.h"
 #include "dsa/HashMap.h"
+#include "dsa/BST.h"
 
 // the cats. the lines it reads:
 //   CAT|catId|zoneId|name|photo|userId|time   someone registered a new cat where they saw it.
@@ -16,6 +17,7 @@
 //
 // what holds it all:
 //   a hash map from cat id to the cat, so a cat's page finds its cat in about O(1)
+//   a BST from the name in lowercase to the cat id. an in-order walk gives every cat A to Z for the search
 //   a hash map from place id to a linked list of the cats last seen there, for the dots on the map
 //   each cat's timeline is a linked list too, newest first
 
@@ -46,9 +48,11 @@ class Cats {
 private:
     HashMap<int,Cat> cats;                 // cat id -> the cat
     HashMap<int,LinkedList<int>> byZone;   // place id -> ids of the cats last seen there
+    BST<std::string,int> byName;           // name in lowercase -> cat id. two cats can share a name
     int biggestId=0;
 
     void need(std::vector<std::string> f,int count);
+    std::string lowerCase(std::string s);
     Cat* mustFind(int catId);
     void addToTimeline(Cat* cat,std::string kind,int zoneId,int userId,long long time);
     void moveToZone(Cat* cat,int newZone);
@@ -68,6 +72,15 @@ public:
 
     // ids of the cats last seen at this place, the one that got there last first
     std::vector<int> catsAt(int zoneId);
+
+    // every cat id, A to Z by name. cats with the same name come oldest first
+    std::vector<int> catsAZ();
+
+    // the names in lowercase, in the same order as catsAZ, so the search can binary search them
+    std::vector<std::string> namesAZ();
+
+    // ids of every cat with this name, ignoring caps, oldest first
+    std::vector<int> withName(std::string name);
 
     // the newest things on a cat's page, at most max of them
     std::vector<TimelineEntry> timeline(int catId,int max);

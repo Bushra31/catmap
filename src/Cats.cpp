@@ -7,6 +7,16 @@ void Cats::need(std::vector<std::string> f,int count) {
     }
 }
 
+// so "Biscuit" and "biscuit" sort together
+std::string Cats::lowerCase(std::string s) {
+    for (int i=0; i<(int)s.size(); i++) {
+        if (s[i]>='A'&&s[i]<='Z') {
+            s[i]=s[i]-'A'+'a';
+        }
+    }
+    return s;
+}
+
 // like find, but a cat that isn't there is an error
 Cat* Cats::mustFind(int catId) {
     Cat* cat=cats.find(catId);
@@ -86,6 +96,7 @@ bool Cats::apply(std::vector<std::string> f) {
         Cat* saved=cats.find(id);   // the map keeps its own copy, so change that one
         addToTimeline(saved,"registered",zoneId,userId,time);
         moveToZone(saved,zoneId);
+        byName.insert(lowerCase(name),id);
         if (id>biggestId) {
             biggestId=id;
         }
@@ -178,6 +189,20 @@ std::vector<int> Cats::catsAt(int zoneId) {
         return none;
     }
     return list->toVector();
+}
+
+// the BST's in-order walk, O(n)
+std::vector<int> Cats::catsAZ() {
+    return byName.inOrderValues();
+}
+
+std::vector<std::string> Cats::namesAZ() {
+    return byName.inOrderKeys();
+}
+
+// equal names go right in the BST, so they're all down one path. O(h)
+std::vector<int> Cats::withName(std::string name) {
+    return byName.findAll(lowerCase(name));
 }
 
 std::vector<TimelineEntry> Cats::timeline(int catId,int max) {
