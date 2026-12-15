@@ -106,3 +106,56 @@ TEST_CASE("merge sort: a different function sorts a different way") {
     mergeSort(names,sortTestAZ);
     CHECK(names==std::vector<std::string>{"biscuit","chai","mano","tom"});
 }
+
+TEST_CASE("quick sort: empty and one-item lists") {
+    std::vector<int> none;
+    quickSort(none,sortTestSmallerFirst);
+    CHECK(none.empty());
+    std::vector<int> one={7};
+    quickSort(one,sortTestSmallerFirst);
+    CHECK(one==std::vector<int>{7});
+}
+
+TEST_CASE("quick sort: a small list") {
+    std::vector<int> numbers={5,2,9,1,5,6};
+    quickSort(numbers,sortTestSmallerFirst);
+    CHECK(numbers==std::vector<int>{1,2,5,5,6,9});
+}
+
+TEST_CASE("quick sort gives the same answer as merge sort on random numbers") {
+    for (unsigned int seed=1; seed<=20; seed++) {
+        std::vector<int> a=sortTestRandom(300,seed);
+        std::vector<int> b=a;
+        quickSort(a,sortTestSmallerFirst);
+        mergeSort(b,sortTestSmallerFirst);
+        CHECK(a==b);
+    }
+}
+
+TEST_CASE("quick sort: lists already in order, backwards, and all the same") {
+    // in order is quick sort's worst case with the last item as the pivot. it's slow but still right,
+    // and the recursion stays shallow, so even 5000 of them don't crash it
+    std::vector<int> up;
+    std::vector<int> down;
+    std::vector<int> same;
+    for (int i=0; i<5000; i++) {
+        up.push_back(i);
+        down.push_back(4999-i);
+        same.push_back(7);
+    }
+    quickSort(up,sortTestSmallerFirst);
+    quickSort(down,sortTestSmallerFirst);
+    quickSort(same,sortTestSmallerFirst);
+    CHECK(sortTestInOrder(up));
+    CHECK(up==down);
+    CHECK(sortTestCount(same,7)==5000);
+}
+
+TEST_CASE("quick sort: a different function sorts a different way") {
+    std::vector<int> numbers={3,8,1,9,4};
+    quickSort(numbers,sortTestBiggerFirst);
+    CHECK(numbers==std::vector<int>{9,8,4,3,1});
+    std::vector<std::string> names={"mano","biscuit","tom","chai","biscuit"};
+    quickSort(names,sortTestAZ);
+    CHECK(names==std::vector<std::string>{"biscuit","biscuit","chai","mano","tom"});
+}

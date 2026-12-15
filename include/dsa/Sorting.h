@@ -1,7 +1,7 @@
 #pragma once
 #include <vector>
 
-// sorting a list. it takes the list and a function that says whether a should come
+// two ways to sort a list. both take the list and a function that says whether a should come
 // before b, so the same sort can put things in any order. smallest first looks like this:
 //   bool smallerFirst(int a,int b) { return a<b; }
 //   mergeSort(numbers,smallerFirst);
@@ -60,4 +60,53 @@ void mergeSortPart(std::vector<T>& items,int left,int right,bool (*comesFirst)(T
 template <typename T>
 void mergeSort(std::vector<T>& items,bool (*comesFirst)(T,T)) {
     mergeSortPart(items,0,(int)items.size()-1,comesFirst);
+}
+
+// ---------- quick sort ----------
+// pick a pivot (here the last item), move everything that comes before it to its left,
+// and the pivot lands in its final spot. then sort the left side and the right side the same way.
+// O(n log n) usually, and it needs no second array.
+// but on a list that's already in order the last item is the biggest, so every split puts
+// everything on one side and nothing on the other, and it slows down to O(n^2)
+
+// puts the pivot (the last item) in its final spot and gives back where that is
+template <typename T>
+int quickPartition(std::vector<T>& items,int left,int right,bool (*comesFirst)(T,T)) {
+    T pivot=items[right];
+    int before=left;   // items[left..before-1] all come before the pivot
+    for (int i=left; i<right; i++) {
+        if (comesFirst(items[i],pivot)) {
+            T temp=items[i];
+            items[i]=items[before];
+            items[before]=temp;
+            before++;
+        }
+    }
+    T temp=items[right];   // the pivot goes right after the ones that come before it
+    items[right]=items[before];
+    items[before]=temp;
+    return before;
+}
+
+// sorts items[left..right]. it only calls itself for the smaller side, and the while loop
+// carries on with the bigger side. that keeps the recursion about log n deep at most,
+// even on a list that's in order, where plain recursion would go n calls deep and could crash
+template <typename T>
+void quickSortPart(std::vector<T>& items,int left,int right,bool (*comesFirst)(T,T)) {
+    while (left<right) {
+        int p=quickPartition(items,left,right,comesFirst);
+        if (p-left<right-p) {
+            quickSortPart(items,left,p-1,comesFirst);    // left side is smaller
+            left=p+1;
+        }
+        else {
+            quickSortPart(items,p+1,right,comesFirst);   // right side is smaller
+            right=p-1;
+        }
+    }
+}
+
+template <typename T>
+void quickSort(std::vector<T>& items,bool (*comesFirst)(T,T)) {
+    quickSortPart(items,0,(int)items.size()-1,comesFirst);
 }
