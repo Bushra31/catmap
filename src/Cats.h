@@ -10,6 +10,9 @@
 //                                             photo is a file in data/photos, or empty
 //   SIGHT|catId|zoneId|userId|time            someone saw a cat somewhere
 //   FEED|catId|userId|time                    the feeding module owns these, we just put them on the cat's page
+//   REMOVE|cat|catId|userId|time              an admin took a cat's photo down
+//   RESTORE|cat|catId|userId|time             and put it back
+// REMOVE and RESTORE lines with "feedphoto" as the second field belong to the feeding module
 //
 // what holds it all:
 //   a hash map from cat id to the cat, so a cat's page finds its cat in about O(1)
@@ -30,6 +33,7 @@ struct Cat {
     int id=0;
     std::string name;
     std::string photo;         // a file in data/photos, or "" if there's no photo
+    bool photoRemoved=false;   // an admin took it down, so the pages don't show it
     int zoneId=-1;             // where it was last seen
     long long lastSeen=0;
     int addedBy=0;             // the user who registered it
@@ -58,6 +62,9 @@ public:
     bool exists(int catId);
     int count();
     int nextCatId();
+
+    // the photo the pages should show, or "" if there isn't one or an admin took it down
+    std::string shownPhoto(int catId);
 
     // ids of the cats last seen at this place, the one that got there last first
     std::vector<int> catsAt(int zoneId);

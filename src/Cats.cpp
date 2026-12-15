@@ -128,6 +128,21 @@ bool Cats::apply(std::vector<std::string> f) {
         return true;
     }
 
+    if (type=="REMOVE"||type=="RESTORE") {
+        if (f.size()<2||f[1]!="cat") {
+            return false;   // a feeding photo, the feeding module handles those
+        }
+        need(f,5);
+        Cat* cat=mustFind(std::stoi(f[2]));
+        if (type=="REMOVE") {
+            cat->photoRemoved=true;
+        }
+        else {
+            cat->photoRemoved=false;
+        }
+        return true;
+    }
+
     return false;   // not one of ours
 }
 
@@ -141,6 +156,14 @@ bool Cats::exists(int catId) {
 
 int Cats::count() {
     return cats.size();
+}
+
+std::string Cats::shownPhoto(int catId) {
+    Cat* cat=cats.find(catId);
+    if (cat==nullptr||cat->photoRemoved) {
+        return "";
+    }
+    return cat->photo;
 }
 
 // ids only ever go up, so a new cat never gets an old cat's id

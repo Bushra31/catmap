@@ -175,6 +175,33 @@ TEST_CASE("bad lines are refused and change nothing") {
     CHECK(c.timeline(1,10).size()==1);
 }
 
+TEST_CASE("an admin takes a cat's photo down and puts it back") {
+    Cats c;
+    catsTestAdd(c,1,CATS_FRESH,"Biscuit",1,CATS_T0);
+    catsTestAdd(c,2,CATS_FRESH,"Chai",1,CATS_T0);
+    CHECK(c.shownPhoto(1)=="cat-1.jpg");
+    CHECK(c.apply({"REMOVE","cat","1","9",std::to_string(CATS_T0+60)}));
+    CHECK(c.shownPhoto(1)=="");
+    CHECK(c.find(1)->photoRemoved);
+    CHECK(c.find(1)->photo=="cat-1.jpg");   // the file is still known, just not shown
+    CHECK(c.shownPhoto(2)=="cat-2.jpg");     // the other cat isn't touched
+    CHECK(c.apply({"RESTORE","cat","1","9",std::to_string(CATS_T0+120)}));
+    CHECK(c.shownPhoto(1)=="cat-1.jpg");
+    CHECK(c.timeline(1,10).size()==1);       // taking a photo down isn't on the public page
+    CHECK(c.shownPhoto(5)=="");               // no such cat
+}
+
+TEST_CASE("photo lines that are wrong or not ours") {
+    Cats c;
+    catsTestAdd(c,1,CATS_FRESH,"Biscuit",1,CATS_T0);
+    std::string t=std::to_string(CATS_T0);
+    CHECK_FALSE(c.apply({"REMOVE","feedphoto","1","9",t}));   // the feeding module's
+    CHECK_FALSE(c.apply({"RESTORE","feedphoto","1","9",t}));
+    CHECK_THROWS(c.apply({"REMOVE","cat","5","9",t}));        // no cat 5
+    CHECK_THROWS(c.apply({"REMOVE","cat","1","9"}));          // a field missing
+    CHECK_FALSE(c.find(1)->photoRemoved);
+}
+
 TEST_CASE("lines for other modules aren't ours") {
     Cats c;
     CHECK_FALSE(c.apply({"ZONE","10","2","Fresh"}));
