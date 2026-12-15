@@ -1,0 +1,119 @@
+{# one cat's page. every button is a small form that posts to /cat/<id>/something,
+   and the server sends the page back with a message like "Feeding logged".
+   here is the place this person picked on the map. when it's null, they pick a place for a sighting below #}
+{% extends "layout.html" %}
+{% block content %}
+<div class="card hero">
+  {% if cat.photo != "" %}<img class="photo big" src="{{ cat.photo }}" alt="{{ cat.name }}">{% else %}<span class="photo big"></span>{% endif %}
+  <h2>{{ cat.name }}</h2>
+  <p>Last seen at {{ cat.lastSeen }}, {{ cat.lastSeenAt }}</p>
+  <div class="fedpill">
+    <span class="meter big {{ cat.hunger }}" role="img" aria-label="Hunger">{% include "fish.svg" %}{% include "fish.svg" %}{% include "fish.svg" %}</span>
+    <span>{% if cat.hunger == "green" %}Full{% else if cat.hunger == "orange" %}Peckish{% else %}Hungry{% endif %}, fed {{ cat.lastFed }}</span>
+  </div>
+  {% if cat.photoRemoved %}<p class="hint">An admin took this cat's photo down.</p>{% endif %}
+</div>
+
+{% if isAdmin %}
+<div class="adminbar">
+  <span>You're an admin on this campus.</span>
+  <form method="post" action="/cat/{{ cat.id }}/photo">
+    {% if cat.photoRemoved %}
+      <input type="hidden" name="action" value="restore"><button type="submit">Put the photo back</button>
+    {% else %}
+      <input type="hidden" name="action" value="remove"><button type="submit">Remove this photo</button>
+    {% endif %}
+  </form>
+</div>
+{% endif %}
+
+{% if confirmFeed %}
+<div class="askbar">
+  <span>It's been fed 3 times today already. Feed it anyway?</span>
+  <form method="post" action="/cat/{{ cat.id }}/fed"><input type="hidden" name="confirm" value="1"><button type="submit">Yes, I fed it</button></form>
+  <a href="/cat/{{ cat.id }}">No</a>
+</div>
+{% endif %}
+
+{% if askFeedPhoto %}
+<div class="askbar">
+  <span>Add a photo of it eating?</span>
+  <form method="post" action="/cat/{{ cat.id }}/feedphoto" enctype="multipart/form-data">
+    <input type="file" name="photo" accept="image/*" required>
+    <button type="submit">Add photo</button>
+    <a href="/cat/{{ cat.id }}">Not now</a>
+  </form>
+</div>
+{% endif %}
+
+<div class="buttons">
+  <form method="post" action="/cat/{{ cat.id }}/fed"><button class="button" type="submit">I fed it</button></form>
+  {% if here %}
+  <form method="post" action="/cat/{{ cat.id }}/seen"><input type="hidden" name="zone" value="{{ here.id }}"><button class="button ghost" type="submit">I saw it here</button></form>
+  {% endif %}
+</div>
+
+{% if not here %}
+<div class="card">
+  <h3>Seen it somewhere?</h3>
+  <p class="hint">Tap the place where you saw it.</p>
+  <div class="chips">
+    {% for z in zones %}
+      <form method="post" action="/cat/{{ cat.id }}/seen"><input type="hidden" name="zone" value="{{ z.id }}"><button class="chip" type="submit">{{ z.name }}</button></form>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if length(badges) > 0 %}
+<div class="card">
+  <h3>What people say</h3>
+  {% for b in badges %}
+    <div><span class="badge">{{ b.label }}, {{ b.count }} agree</span><p class="tip">{{ b.tip }}</p></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h3>What's it like?</h3>
+  {% if length(traits) > 0 %}
+    <div class="chips">
+      {% for t in traits %}
+        <form method="post" action="/cat/{{ cat.id }}/trait"><input type="hidden" name="trait" value="{{ t.id }}"><button class="chip{% if t.mine %} on{% endif %}" type="submit">{{ t.label }}<em>{{ t.count }}</em></button></form>
+      {% endfor %}
+    </div>
+    <p class="hint">Tap one to agree, tap again to take it back. Three agreements make a badge.</p>
+  {% else %}
+    <p class="hint">Nobody has said what this one is like yet.</p>
+  {% endif %}
+  {% if length(otherTraits) > 0 %}
+  <details class="more">
+    <summary class="button ghost">+ Add a trait</summary>
+    <p class="hint">Spotted something else?</p>
+    <div class="chips">
+      {% for t in otherTraits %}
+        <form method="post" action="/cat/{{ cat.id }}/trait"><input type="hidden" name="trait" value="{{ t.id }}"><button class="chip" type="submit">{{ t.label }}</button></form>
+      {% endfor %}
+    </div>
+  </details>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Timeline</h3>
+  <ul class="timeline">
+    {% for e in timeline %}
+      <li>
+        {% if e.photo != "" %}<img src="{{ e.photo }}" alt="">{% endif %}
+        {{ e.text }}
+        <span>{{ e.when }}</span>
+        {% if isAdmin %}{% if e.photoId > 0 %}
+          <form method="post" action="/cat/{{ cat.id }}/feedphoto/remove"><input type="hidden" name="photo" value="{{ e.photoId }}"><button class="chip" type="submit">Take down</button></form>
+        {% endif %}{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</div>
+
+<div class="buttons"><a class="button ghost" href="/">Back to the map</a></div>
+{% endblock %}
