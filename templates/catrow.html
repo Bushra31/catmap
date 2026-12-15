@@ -7,7 +7,7 @@
     <small>{{ c.lastSeen }}, seen {{ c.lastSeenAt }}</small>
     <span class="fedline">
       <span class="meter {{ c.hunger }}" role="img" aria-label="Fed {{ c.lastFed }}">{% include "fish.svg" %}{% include "fish.svg" %}{% include "fish.svg" %}</span>
-      <small>fed {{ c.lastFed }}</small>
+      <small>{% if c.lastFed == "never" %}not fed yet{% else %}fed {{ c.lastFed }}{% endif %}</small>
     </span>
   </span>
 </a>

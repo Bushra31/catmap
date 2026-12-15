@@ -2,6 +2,8 @@
 #include "inja.hpp"
 #include "nlohmann/json.hpp"
 #include "Store.h"
+#include "dsa/Sorting.h"
+#include "dsa/Search.h"
 #include <ctime>
 #include <fstream>
 #include <iostream>
@@ -10,6 +12,10 @@
 #include <string>
 
 using json=nlohmann::json;
+
+const int NEAREST_SHOWN=5;     // the nearest cats card shows this many
+const int HUNGRY_SHOWN=3;      // and the hungriest card this many
+const int HERE_SECONDS=3600;   // "you're at" is forgotten after an hour, cause people move around
 
 // all of CatMap's data, built from the event log when the server starts
 Store store;
@@ -34,6 +40,64 @@ std::string readFile(std::string path) {
 // seconds since 1970, the way every time in the log is written
 long long now() {
     return (long long)time(nullptr);
+}
+
+// a number from a form or an address, or -1 if it isn't one. only digits, and not so many
+// that it won't fit in an int, so "12abc" or "99999999999" can't crash a page
+int toNumber(std::string text) {
+    if (text==""||text.size()>9) {
+        return -1;
+    }
+    int number=0;
+    for (int i=0; i<(int)text.size(); i++) {
+        if (text[i]<'0'||text[i]>'9') {
+            return -1;
+        }
+        number=number*10+(text[i]-'0');
+    }
+    return number;
+}
+
+bool endsWith(std::string text,std::string end) {
+    if (end.size()>text.size()) {
+        return false;
+    }
+    return text.substr(text.size()-end.size())==end;
+}
+
+// "just now", "5 minutes ago", "1 hour ago", "3 days ago". 0 means it never happened
+std::string agoText(long long then,long long t) {
+    if (then==0) {
+        return "never";
+    }
+    long long seconds=t-then;
+    if (seconds<60) {
+        return "just now";
+    }
+    long long minutes=seconds/60;
+    if (minutes==1) {
+        return "1 minute ago";
+    }
+    if (minutes<60) {
+        return std::to_string(minutes)+" minutes ago";
+    }
+    long long hours=minutes/60;
+    if (hours==1) {
+        return "1 hour ago";
+    }
+    if (hours<24) {
+        return std::to_string(hours)+" hours ago";
+    }
+    long long days=hours/24;
+    if (days==1) {
+        return "1 day ago";
+    }
+    return std::to_string(days)+" days ago";
+}
+
+// a percentage with 2 decimals, so the page gets 31.92 and not 31.916666666666668
+double tidy(double x) {
+    return (double)(long long)(x*100+0.5)/100;
 }
 
 // one cookie's value, like "abc123" out of "workings=on; catmap=abc123". "" if it's not there
@@ -69,6 +133,77 @@ bool fromThisLaptop(const httplib::Request& req) {
     return address=="127.0.0.1"||address=="::1"||address=="::ffff:127.0.0.1";
 }
 
+// the place this browser said it's at in the last hour (the here cookie), or -1
+int hereFromCookie(const httplib::Request& req) {
+    int zoneId=toNumber(cookieValue(req,"here"));
+    if (!store.accounts.isZone(zoneId)) {
+        return -1;
+    }
+    return zoneId;
+}
+
+// a place's name, or "somewhere" if the id isn't a place any more
+std::string placeName(int zoneId) {
+    if (!store.accounts.isZone(zoneId)) {
+        return "somewhere";
+    }
+    return store.accounts.zoneName(zoneId);
+}
+
+// {id, name} for a place, the way the screens want it
+json placeJson(int zoneId) {
+    json place;
+    place["id"]=zoneId;
+    place["name"]=placeName(zoneId);
+    return place;
+}
+
+// the address a photo in data/photos is opened at, or "" for no photo
+std::string photoUrl(std::string file) {
+    if (file=="") {
+        return "";
+    }
+    return "/photos/"+file;
+}
+
+// red is the hungriest, so it wins when a map dot stands for several cats
+int hungerRank(std::string hunger) {
+    if (hunger=="red") {
+        return 3;
+    }
+    if (hunger=="orange") {
+        return 2;
+    }
+    return 1;
+}
+
+// one cat the way every list of cats on the screens shows it (templates/catrow.html)
+json catRow(int catId,long long t,std::string walk) {
+    Cat* cat=store.cats.find(catId);
+    json row;
+    row["id"]=catId;
+    row["name"]=cat->name;
+    row["photo"]=photoUrl(store.cats.shownPhoto(catId));
+    row["hunger"]=store.feeding.hunger(catId,t);
+    row["lastSeen"]=placeName(cat->zoneId);
+    row["lastSeenAt"]=agoText(cat->lastSeen,t);
+    row["lastFed"]=agoText(store.feeding.lastFedAt(catId),t);
+    row["walk"]=walk;
+    return row;
+}
+
+// a cat and how many minutes' walk away it is, for sorting the nearest cats
+struct NearCat {
+    int catId=0;
+    long long minutes=0;
+};
+
+// the rule for merge sorting the nearest cats. merge sort is stable, so cats at the same place
+// stay in the order the place lists them
+bool closerFirst(NearCat a,NearCat b) {
+    return a.minutes<b.minutes;
+}
+
 // the keys every screen gets: user, message and workings
 json pageData(User* u) {
     json data;
@@ -86,10 +221,13 @@ json pageData(User* u) {
 // fills templates/<name>.html with data and sends it.
 // it makes a new inja environment every time, cause inja remembers files it already read
 // and then changes to layout.html wouldn't show till a restart.
+// autoescape turns < > & " ' in every value into &lt; and so on, so nothing anyone types
+// (a name, a search) can turn into HTML on someone's page.
 // if the template is broken, the page shows inja's error instead of going blank
 void render(httplib::Response& res,std::string name,json data) {
     try {
         inja::Environment env("templates/");
+        env.set_html_autoescape(true);
         std::string page=env.render_file(name+".html",data);
         res.set_content(page,"text/html; charset=utf-8");
     }
@@ -99,23 +237,279 @@ void render(httplib::Response& res,std::string name,json data) {
     }
 }
 
-// ---------- pages ----------
+// ---------- the map page ----------
 
-// the map goes here later. for now it says hi, and sends anyone without a nickname to pick one
-void homePage(const httplib::Request& req,httplib::Response& res) {
+// a dot for every place where cats were last seen: a cat face for one cat, the count for more,
+// coloured by the hungriest cat there
+json mapPins(long long t) {
+    json pins=json::array();
+    std::vector<int> zones=store.accounts.zoneIds();
+    for (int i=0; i<(int)zones.size(); i++) {
+        std::vector<int> catsHere=store.cats.catsAt(zones[i]);
+        double x=0;
+        double y=0;
+        if (catsHere.empty()||!store.campusMap.dotAt(zones[i],x,y)) {
+            continue;
+        }
+        std::string worst="green";
+        std::string names="";
+        for (int j=0; j<(int)catsHere.size(); j++) {
+            std::string hunger=store.feeding.hunger(catsHere[j],t);
+            if (hungerRank(hunger)>hungerRank(worst)) {
+                worst=hunger;
+            }
+            if (j>0) {
+                names=names+", ";
+            }
+            names=names+store.cats.find(catsHere[j])->name;
+        }
+        json pin;
+        pin["x"]=tidy(x);
+        pin["y"]=tidy(y);
+        pin["hunger"]=worst;
+        pin["count"]=(int)catsHere.size();
+        pin["title"]=names;
+        if (catsHere.size()==1) {
+            pin["href"]="/cat/"+std::to_string(catsHere[0]);
+        }
+        else {
+            pin["href"]="/?here="+std::to_string(zones[i]);   // picking the place lists them all
+        }
+        pins.push_back(pin);
+    }
+    return pins;
+}
+
+// the tap areas, one per place, in % of the map
+json mapZones() {
+    json list=json::array();
+    std::vector<int> zones=store.accounts.zoneIds();
+    for (int i=0; i<(int)zones.size(); i++) {
+        TapArea a;
+        if (!store.campusMap.tapArea(zones[i],a)) {
+            continue;
+        }
+        json z;
+        z["id"]=zones[i];
+        z["name"]=placeName(zones[i]);
+        z["x"]=tidy(a.x);
+        z["y"]=tidy(a.y);
+        z["w"]=tidy(a.w);
+        z["h"]=tidy(a.h);
+        z["angle"]=a.angle;
+        list.push_back(z);
+    }
+    return list;
+}
+
+// every cat, nearest first: dijkstra gives the walking minutes from here to every place,
+// then the cats at each place get those minutes and merge sort puts them in order
+json nearestCats(int here,long long t) {
+    std::vector<long long> minutes=store.accounts.map.dijkstra(here);
+    std::vector<NearCat> near;
+    std::vector<int> zones=store.accounts.zoneIds();
+    for (int i=0; i<(int)zones.size(); i++) {
+        if (zones[i]>=(int)minutes.size()||minutes[zones[i]]==UNREACHABLE) {
+            continue;
+        }
+        std::vector<int> catsHere=store.cats.catsAt(zones[i]);
+        for (int j=0; j<(int)catsHere.size(); j++) {
+            NearCat n;
+            n.catId=catsHere[j];
+            n.minutes=minutes[zones[i]];
+            near.push_back(n);
+        }
+    }
+    mergeSort(near,closerFirst);
+    json list=json::array();
+    for (int i=0; i<(int)near.size()&&i<NEAREST_SHOWN; i++) {
+        std::string walk="right here";
+        if (near[i].minutes>0) {
+            walk=std::to_string(near[i].minutes)+" min walk";
+        }
+        list.push_back(catRow(near[i].catId,t,walk));
+    }
+    return list;
+}
+
+// the activity feed's last 10 things, in words
+json recentLines(long long t) {
+    json list=json::array();
+    std::vector<FeedEvent> events=store.feeding.recent();
+    for (int i=0; i<(int)events.size(); i++) {
+        Cat* cat=store.cats.find(events[i].catId);
+        if (cat==nullptr) {
+            continue;
+        }
+        std::string text=cat->name+" was fed";
+        if (events[i].kind=="registered") {
+            text=cat->name+" was added at "+placeName(events[i].zoneId);
+        }
+        else if (events[i].kind=="seen") {
+            text=cat->name+" was seen at "+placeName(events[i].zoneId);
+        }
+        json line;
+        line["text"]=text;
+        line["when"]=agoText(events[i].time,t);
+        list.push_back(line);
+    }
+    return list;
+}
+
+// the main screen. ?here=<place> says where you are (?here=clear forgets it),
+// ?q=<name> searches for a cat, ?trait=<id> lists the cats people tagged with a trait
+void mapPage(const httplib::Request& req,httplib::Response& res) {
     std::lock_guard<std::mutex> hold(dataLock);
     User* u=currentUser(req);
     if (u==nullptr) {
         res.set_redirect("/hello");
         return;
     }
-    std::string text="<h1>CatMap is alive</h1><p>Hi "+u->nickname;
-    if (u->admin) {
-        text=text+" (admin)";
+    long long t=now();
+    json data=pageData(u);
+
+    // where they are: a place they just tapped, or the one from the here cookie
+    int here=-1;
+    std::string hereParam=req.get_param_value("here");
+    if (hereParam=="clear") {
+        res.set_header("Set-Cookie","here=; Path=/; Max-Age=0");
     }
-    text=text+"</p>";
-    res.set_content(text,"text/html; charset=utf-8");
+    else if (store.accounts.isZone(toNumber(hereParam))) {
+        here=toNumber(hereParam);
+        res.set_header("Set-Cookie","here="+std::to_string(here)+"; Path=/; Max-Age="+std::to_string(HERE_SECONDS)+"; SameSite=Lax");
+    }
+    else {
+        here=hereFromCookie(req);
+    }
+
+    data["zones"]=mapZones();
+    data["pins"]=mapPins(t);
+    data["here"]=nullptr;
+    data["nearest"]=json::array();
+    if (here!=-1) {
+        data["here"]=placeJson(here);
+        data["nearest"]=nearestCats(here,t);
+    }
+
+    // the name search: binary search over the names A to Z, then "did you mean" if nothing starts with it
+    std::string typed=req.get_param_value("q");
+    data["nameQuery"]="";
+    data["nameResults"]=json::array();
+    data["didYouMean"]=nullptr;
+    if (cleanQuery(typed)!="") {
+        std::vector<std::string> names=store.cats.namesAZ();
+        std::vector<int> ids=store.cats.catsAZ();
+        NameSearch found=searchNames(names,ids,typed);
+        data["nameQuery"]=cleanQuery(typed);
+        for (int i=0; i<(int)found.catIds.size(); i++) {
+            data["nameResults"].push_back(catRow(found.catIds[i],t,""));
+        }
+        if (found.didYouMean!="") {
+            std::vector<int> sameName=store.cats.withName(found.didYouMean);
+            data["didYouMean"]=store.cats.find(sameName[0])->name;   // the name the way it was typed in
+        }
+    }
+
+    // browse by trait
+    int picked=toNumber(req.get_param_value("trait"));
+    data["traits"]=json::array();
+    data["pickedTrait"]=nullptr;
+    data["traitResults"]=json::array();
+    std::vector<Trait> traits=store.community.allTraits();
+    for (int i=0; i<(int)traits.size(); i++) {
+        json chip;
+        chip["id"]=traits[i].id;
+        chip["label"]=traits[i].label;
+        chip["on"]=(traits[i].id==picked);
+        data["traits"].push_back(chip);
+        if (traits[i].id==picked) {
+            data["pickedTrait"]["id"]=traits[i].id;
+            data["pickedTrait"]["label"]=traits[i].label;
+            data["pickedTrait"]["tip"]=traits[i].careTip;
+        }
+    }
+    if (store.community.isTrait(picked)) {
+        std::vector<int> tagged=store.community.catsWithTrait(picked);
+        for (int i=0; i<(int)tagged.size(); i++) {
+            if (store.cats.exists(tagged[i])) {
+                data["traitResults"].push_back(catRow(tagged[i],t,""));
+            }
+        }
+    }
+
+    // the hungriest few, from the min-heap in the feeding module
+    std::vector<std::string> steps;
+    std::vector<int> hungry=store.feeding.hungriest(store.cats.catsAZ(),HUNGRY_SHOWN,steps);
+    data["hungry"]=json::array();
+    for (int i=0; i<(int)hungry.size(); i++) {
+        data["hungry"].push_back(catRow(hungry[i],t,""));
+    }
+
+    data["recent"]=recentLines(t);
+    render(res,"map",data);
 }
+
+// ---------- photos ----------
+
+// "image/jpeg" for a .jpg and so on, or "" for anything that isn't a photo
+std::string photoType(std::string file) {
+    if (endsWith(file,".jpg")) {
+        return "image/jpeg";
+    }
+    if (endsWith(file,".png")) {
+        return "image/png";
+    }
+    if (endsWith(file,".webp")) {
+        return "image/webp";
+    }
+    if (endsWith(file,".gif")) {
+        return "image/gif";
+    }
+    return "";
+}
+
+// the number in a photo's file name: photoNumber("cat-12.jpg","cat-") is 12. -1 if it doesn't fit
+int photoNumber(std::string file,std::string start) {
+    if (file.size()<=start.size()||file.substr(0,start.size())!=start) {
+        return -1;
+    }
+    size_t dot=file.find('.');
+    if (dot==std::string::npos) {
+        return -1;
+    }
+    return toNumber(file.substr(start.size(),dot-start.size()));
+}
+
+// /photos/cat-12.jpg or /photos/fed-3.jpg, from data/photos. only photos that are still up get sent,
+// so a photo an admin took down can't be opened even by someone who saved its address
+void photoFile(const httplib::Request& req,httplib::Response& res) {
+    std::lock_guard<std::mutex> hold(dataLock);
+    std::string file=req.matches[1];
+    bool shown=false;
+    int catId=photoNumber(file,"cat-");
+    if (catId>0&&store.cats.shownPhoto(catId)==file) {
+        shown=true;
+    }
+    int photoId=photoNumber(file,"fed-");
+    if (photoId>0) {
+        FeedPhoto* p=store.feeding.photo(photoId);
+        if (p!=nullptr&&!p->removed&&p->file==file) {
+            shown=true;
+        }
+    }
+    std::string bytes="";
+    if (shown&&photoType(file)!="") {
+        bytes=readFile("data/photos/"+file);
+    }
+    if (bytes=="") {
+        res.status=404;
+        res.set_content("no such photo","text/plain; charset=utf-8");
+        return;
+    }
+    res.set_content(bytes,photoType(file));
+}
+
+// ---------- signing in ----------
 
 // "what should we call you?"
 void helloPage(const httplib::Request& req,httplib::Response& res) {
@@ -158,6 +552,8 @@ void helloForm(const httplib::Request& req,httplib::Response& res) {
     res.set_header("Set-Cookie","catmap="+token+"; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax");
     res.set_redirect("/");
 }
+
+// ---------- the demo laptop's switches ----------
 
 // switches admin on or off for whoever's signed in, but only on the laptop running CatMap.
 // phones get told no, so nobody can make themselves an admin from their phone
@@ -231,7 +627,8 @@ int main() {
     // style.css, map.js, the fonts and the sample files come straight from the static folder
     server.set_mount_point("/static","static");
 
-    server.Get("/",homePage);
+    server.Get("/",mapPage);
+    server.Get("/photos/([a-z0-9.-]+)",photoFile);
     server.Get("/hello",helloPage);
     server.Post("/hello",helloForm);
     server.Get("/admin",adminSwitch);

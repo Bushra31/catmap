@@ -7,7 +7,7 @@
 <div class="card mapcard">
   <div class="maphead">
     {% if here %}
-      <span class="youre">You're at <b>{{ here.name }}</b></span><a class="clear" href="/">Clear</a>
+      <span class="youre">You're at <b>{{ here.name }}</b></span><a class="clear" href="/?here=clear">Clear</a>
     {% else %}
       <span><b>Where are you?</b> Tap a place on the map.</span>
     {% endif %}
