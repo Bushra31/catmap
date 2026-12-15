@@ -9,7 +9,7 @@
   <p>Last seen at {{ cat.lastSeen }}, {{ cat.lastSeenAt }}</p>
   <div class="fedpill">
     <span class="meter big {{ cat.hunger }}" role="img" aria-label="Hunger">{% include "fish.svg" %}{% include "fish.svg" %}{% include "fish.svg" %}</span>
-    <span>{% if cat.hunger == "green" %}Full{% else if cat.hunger == "orange" %}Peckish{% else %}Hungry{% endif %}, fed {{ cat.lastFed }}</span>
+    <span>{% if cat.hunger == "green" %}Full{% else if cat.hunger == "orange" %}Peckish{% else %}Hungry{% endif %}{% if cat.lastFed == "never" %}, not fed yet{% else %}, fed {{ cat.lastFed }}{% endif %}</span>
   </div>
   {% if cat.photoRemoved %}<p class="hint">An admin took this cat's photo down.</p>{% endif %}
 </div>
@@ -49,7 +49,7 @@
 <div class="buttons">
   <form method="post" action="/cat/{{ cat.id }}/fed"><button class="button" type="submit">I fed it</button></form>
   {% if here %}
-  <form method="post" action="/cat/{{ cat.id }}/seen"><input type="hidden" name="zone" value="{{ here.id }}"><button class="button ghost" type="submit">I saw it here</button></form>
+  <form method="post" action="/cat/{{ cat.id }}/seen"><input type="hidden" name="zone" value="{{ here.id }}"><button class="button ghost" type="submit">I saw it at {{ here.name }}</button></form>
   {% endif %}
 </div>
 

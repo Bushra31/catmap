@@ -16,6 +16,7 @@ using json=nlohmann::json;
 const int NEAREST_SHOWN=5;     // the nearest cats card shows this many
 const int HUNGRY_SHOWN=3;      // and the hungriest card this many
 const int HERE_SECONDS=3600;   // "you're at" is forgotten after an hour, cause people move around
+const int TIMELINE_SHOWN=20;   // a cat's page shows this many things that happened to it
 
 // all of CatMap's data, built from the event log when the server starts
 Store store;
@@ -140,6 +141,11 @@ int hereFromCookie(const httplib::Request& req) {
         return -1;
     }
     return zoneId;
+}
+
+// the "here" cookie for a place, so the map remembers where someone is for an hour
+std::string hereCookie(int zoneId) {
+    return "here="+std::to_string(zoneId)+"; Path=/; Max-Age="+std::to_string(HERE_SECONDS)+"; SameSite=Lax";
 }
 
 // a place's name, or "somewhere" if the id isn't a place any more
@@ -376,7 +382,7 @@ void mapPage(const httplib::Request& req,httplib::Response& res) {
     }
     else if (store.accounts.isZone(toNumber(hereParam))) {
         here=toNumber(hereParam);
-        res.set_header("Set-Cookie","here="+std::to_string(here)+"; Path=/; Max-Age="+std::to_string(HERE_SECONDS)+"; SameSite=Lax");
+        res.set_header("Set-Cookie",hereCookie(here));
     }
     else {
         here=hereFromCookie(req);
@@ -447,6 +453,306 @@ void mapPage(const httplib::Request& req,httplib::Response& res) {
 
     data["recent"]=recentLines(t);
     render(res,"map",data);
+}
+
+// ---------- the cat page ----------
+
+// the message line for what ?done= in the address says just happened
+std::string doneMessage(std::string done) {
+    if (done=="fed") {
+        return "Feeding logged. Thank you!";
+    }
+    if (done=="seen") {
+        return "Sighting logged. Thanks!";
+    }
+    if (done=="toomany") {
+        return "That's 5 feedings from you in 10 minutes. Try again in a bit.";
+    }
+    if (done=="removed") {
+        return "Photo taken down.";
+    }
+    if (done=="restored") {
+        return "Photo put back.";
+    }
+    if (done=="photoremoved") {
+        return "That photo is taken down.";
+    }
+    return "";
+}
+
+// the cat id from an address like /cat/42/fed, or -1 if there's no such cat
+int catFromAddress(const httplib::Request& req) {
+    int catId=toNumber(req.matches[1]);
+    if (!store.cats.exists(catId)) {
+        return -1;
+    }
+    return catId;
+}
+
+void noSuchCat(httplib::Response& res) {
+    res.status=404;
+    res.set_content("There's no cat with that number. <a href=\"/\">Back to the map</a>","text/html; charset=utf-8");
+}
+
+// what happened to this cat, newest first. the cat module's timeline (registered, seen, fed) and the
+// feeding module's photos of it eating are each newest first already, so they get merged the way
+// merge sort merges two sorted halves: keep taking whichever of the two is newer
+json catTimeline(int catId,long long t) {
+    std::vector<TimelineEntry> events=store.cats.timeline(catId,TIMELINE_SHOWN);
+    std::vector<FeedPhoto> all=store.feeding.photosFor(catId);
+    std::vector<FeedPhoto> photos;
+    for (int k=0; k<(int)all.size(); k++) {
+        if (!all[k].removed) {
+            photos.push_back(all[k]);   // photos an admin took down don't show
+        }
+    }
+    json list=json::array();
+    int i=0;   // next event
+    int j=0;   // next photo
+    while ((i<(int)events.size()||j<(int)photos.size())&&(int)list.size()<TIMELINE_SHOWN) {
+        bool takePhoto=false;
+        if (i>=(int)events.size()) {
+            takePhoto=true;
+        }
+        else if (j<(int)photos.size()&&photos[j].time>events[i].time) {
+            takePhoto=true;
+        }
+        json line;
+        if (takePhoto) {
+            line["text"]="Photo of it eating";
+            line["when"]=agoText(photos[j].time,t);
+            line["photo"]=photoUrl(photos[j].file);
+            line["photoId"]=photos[j].id;
+            j++;
+        }
+        else {
+            std::string text="Fed";
+            if (events[i].kind=="registered") {
+                text="Registered at "+placeName(events[i].zoneId);
+            }
+            else if (events[i].kind=="seen") {
+                text="Seen at "+placeName(events[i].zoneId);
+            }
+            line["text"]=text;
+            line["when"]=agoText(events[i].time,t);
+            line["photo"]="";
+            line["photoId"]=0;
+            i++;
+        }
+        list.push_back(line);
+    }
+    return list;
+}
+
+// one cat's page. ?done=fed and so on says what just happened
+void catPage(const httplib::Request& req,httplib::Response& res) {
+    std::lock_guard<std::mutex> hold(dataLock);
+    User* u=currentUser(req);
+    if (u==nullptr) {
+        res.set_redirect("/hello");
+        return;
+    }
+    int catId=catFromAddress(req);
+    if (catId==-1) {
+        noSuchCat(res);
+        return;
+    }
+    Cat* cat=store.cats.find(catId);
+    long long t=now();
+    std::string done=req.get_param_value("done");
+    json data=pageData(u);
+    data["message"]=doneMessage(done);
+    data["isAdmin"]=u->admin;
+    data["cat"]["id"]=catId;
+    data["cat"]["name"]=cat->name;
+    data["cat"]["photo"]=photoUrl(store.cats.shownPhoto(catId));
+    data["cat"]["photoRemoved"]=cat->photoRemoved;
+    data["cat"]["hunger"]=store.feeding.hunger(catId,t);
+    data["cat"]["lastSeen"]=placeName(cat->zoneId);
+    data["cat"]["lastSeenAt"]=agoText(cat->lastSeen,t);
+    data["cat"]["lastFed"]=agoText(store.feeding.lastFedAt(catId),t);
+
+    // "I saw it at <here>" is one tap when the map knows where they are. otherwise they pick a place
+    int here=hereFromCookie(req);
+    data["here"]=nullptr;
+    if (here!=-1) {
+        data["here"]=placeJson(here);
+    }
+    data["zones"]=json::array();
+    std::vector<int> zones=store.accounts.zoneIds();
+    for (int i=0; i<(int)zones.size(); i++) {
+        data["zones"].push_back(placeJson(zones[i]));
+    }
+
+    data["badges"]=json::array();
+    std::vector<TraitView> badges=store.community.badges(catId);
+    for (int i=0; i<(int)badges.size(); i++) {
+        json b;
+        b["label"]=badges[i].trait.label;
+        b["count"]=badges[i].count;
+        b["tip"]=badges[i].trait.careTip;
+        data["badges"].push_back(b);
+    }
+    data["traits"]=json::array();
+    std::vector<TraitView> traits=store.community.traitsFor(catId,u->id);
+    for (int i=0; i<(int)traits.size(); i++) {
+        json chip;
+        chip["id"]=traits[i].trait.id;
+        chip["label"]=traits[i].trait.label;
+        chip["count"]=traits[i].count;
+        chip["mine"]=traits[i].mine;
+        data["traits"].push_back(chip);
+    }
+    data["otherTraits"]=json::array();
+    std::vector<Trait> others=store.community.otherTraits(catId);
+    for (int i=0; i<(int)others.size(); i++) {
+        json chip;
+        chip["id"]=others[i].id;
+        chip["label"]=others[i].label;
+        data["otherTraits"].push_back(chip);
+    }
+
+    data["confirmFeed"]=(done=="askfeed");
+    data["askFeedPhoto"]=false;
+    data["timeline"]=catTimeline(catId,t);
+    render(res,"cat",data);
+}
+
+// "I fed it". the 5 feedings in 10 minutes rule comes first, then a 4th feeding today asks
+// "feed anyway?", and saying yes posts again with confirm=1. then the FEED line goes in the log
+void fedForm(const httplib::Request& req,httplib::Response& res) {
+    std::lock_guard<std::mutex> hold(dataLock);
+    User* u=currentUser(req);
+    if (u==nullptr) {
+        res.set_redirect("/hello");
+        return;
+    }
+    int catId=catFromAddress(req);
+    if (catId==-1) {
+        noSuchCat(res);
+        return;
+    }
+    long long t=now();
+    std::string back="/cat/"+std::to_string(catId);
+    if (!store.feeding.canFeed(u->id,t)) {
+        res.set_redirect(back+"?done=toomany");
+        return;
+    }
+    if (store.feeding.shouldAsk(catId,t)&&req.get_param_value("confirm")!="1") {
+        res.set_redirect(back+"?done=askfeed");
+        return;
+    }
+    store.record("FEED|"+std::to_string(catId)+"|"+std::to_string(u->id)+"|"+std::to_string(t));
+    res.set_redirect(back+"?done=fed");
+}
+
+// "I saw it at <place>". they're at that place now, so the map remembers it too
+void seenForm(const httplib::Request& req,httplib::Response& res) {
+    std::lock_guard<std::mutex> hold(dataLock);
+    User* u=currentUser(req);
+    if (u==nullptr) {
+        res.set_redirect("/hello");
+        return;
+    }
+    int catId=catFromAddress(req);
+    if (catId==-1) {
+        noSuchCat(res);
+        return;
+    }
+    std::string back="/cat/"+std::to_string(catId);
+    int zoneId=toNumber(req.get_param_value("zone"));
+    if (!store.accounts.isZone(zoneId)) {
+        res.set_redirect(back);
+        return;
+    }
+    store.record("SIGHT|"+std::to_string(catId)+"|"+std::to_string(zoneId)+"|"+std::to_string(u->id)+"|"+std::to_string(now()));
+    res.set_header("Set-Cookie",hereCookie(zoneId));
+    res.set_redirect(back+"?done=seen");
+}
+
+// tapping a trait: agree, or take it back if they already agreed. the community module
+// works out which and gives the TRAIT line to record
+void traitForm(const httplib::Request& req,httplib::Response& res) {
+    std::lock_guard<std::mutex> hold(dataLock);
+    User* u=currentUser(req);
+    if (u==nullptr) {
+        res.set_redirect("/hello");
+        return;
+    }
+    int catId=catFromAddress(req);
+    if (catId==-1) {
+        noSuchCat(res);
+        return;
+    }
+    int traitId=toNumber(req.get_param_value("trait"));
+    if (store.community.isTrait(traitId)) {
+        store.record(store.community.tapLine(catId,traitId,u->id));
+    }
+    res.set_redirect("/cat/"+std::to_string(catId));
+}
+
+// an admin taking a cat's photo down, or putting it back. the file stays in data/photos,
+// the pages and /photos just stop showing it
+void catPhotoForm(const httplib::Request& req,httplib::Response& res) {
+    std::lock_guard<std::mutex> hold(dataLock);
+    User* u=currentUser(req);
+    if (u==nullptr) {
+        res.set_redirect("/hello");
+        return;
+    }
+    int catId=catFromAddress(req);
+    if (catId==-1) {
+        noSuchCat(res);
+        return;
+    }
+    if (!u->admin) {
+        res.status=403;
+        res.set_content("Only admins can take photos down.","text/plain; charset=utf-8");
+        return;
+    }
+    std::string back="/cat/"+std::to_string(catId);
+    std::string action=req.get_param_value("action");
+    std::string rest="|cat|"+std::to_string(catId)+"|"+std::to_string(u->id)+"|"+std::to_string(now());
+    if (action=="remove") {
+        store.record("REMOVE"+rest);
+        res.set_redirect(back+"?done=removed");
+    }
+    else if (action=="restore") {
+        store.record("RESTORE"+rest);
+        res.set_redirect(back+"?done=restored");
+    }
+    else {
+        res.set_redirect(back);
+    }
+}
+
+// an admin taking down a photo of a cat eating
+void feedPhotoRemoveForm(const httplib::Request& req,httplib::Response& res) {
+    std::lock_guard<std::mutex> hold(dataLock);
+    User* u=currentUser(req);
+    if (u==nullptr) {
+        res.set_redirect("/hello");
+        return;
+    }
+    int catId=catFromAddress(req);
+    if (catId==-1) {
+        noSuchCat(res);
+        return;
+    }
+    if (!u->admin) {
+        res.status=403;
+        res.set_content("Only admins can take photos down.","text/plain; charset=utf-8");
+        return;
+    }
+    std::string back="/cat/"+std::to_string(catId);
+    int photoId=toNumber(req.get_param_value("photo"));
+    FeedPhoto* p=store.feeding.photo(photoId);
+    if (p==nullptr||p->catId!=catId||p->removed) {
+        res.set_redirect(back);   // not this cat's photo, or it's down already
+        return;
+    }
+    store.record("REMOVE|feedphoto|"+std::to_string(photoId)+"|"+std::to_string(u->id)+"|"+std::to_string(now()));
+    res.set_redirect(back+"?done=photoremoved");
 }
 
 // ---------- photos ----------
@@ -628,6 +934,12 @@ int main() {
     server.set_mount_point("/static","static");
 
     server.Get("/",mapPage);
+    server.Get("/cat/([0-9]+)",catPage);
+    server.Post("/cat/([0-9]+)/fed",fedForm);
+    server.Post("/cat/([0-9]+)/seen",seenForm);
+    server.Post("/cat/([0-9]+)/trait",traitForm);
+    server.Post("/cat/([0-9]+)/photo",catPhotoForm);
+    server.Post("/cat/([0-9]+)/feedphoto/remove",feedPhotoRemoveForm);
     server.Get("/photos/([a-z0-9.-]+)",photoFile);
     server.Get("/hello",helloPage);
     server.Post("/hello",helloForm);
