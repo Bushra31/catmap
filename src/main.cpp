@@ -245,6 +245,44 @@ void render(httplib::Response& res,std::string name,json data) {
     }
 }
 
+// the message line for what ?done= in the address says just happened
+std::string doneMessage(std::string done) {
+    if (done=="fed") {
+        return "Feeding logged. Thank you!";
+    }
+    if (done=="seen") {
+        return "Sighting logged. Thanks!";
+    }
+    if (done=="toomany") {
+        return "That's 5 feedings from you in 10 minutes. Try again in a bit.";
+    }
+    if (done=="added") {
+        return "Cat added. Thank you!";
+    }
+    if (done=="photo") {
+        return "Photo added. Thank you!";
+    }
+    if (done=="badphoto") {
+        return "That file isn't a photo CatMap can show. Try a JPG or PNG under 10 MB.";
+    }
+    if (done=="removed") {
+        return "Photo taken down.";
+    }
+    if (done=="restored") {
+        return "Photo put back.";
+    }
+    if (done=="photoremoved") {
+        return "That photo is taken down.";
+    }
+    if (done=="adminon") {
+        return "You're an admin now. Open any cat to take its photos down. Open localhost:8080/admin again to stop.";
+    }
+    if (done=="adminoff") {
+        return "You're not an admin any more.";
+    }
+    return "";
+}
+
 // ---------- the map page ----------
 
 // a dot for every place where cats were last seen: a cat face for one cat, the count for more,
@@ -377,6 +415,7 @@ void mapPage(const httplib::Request& req,httplib::Response& res) {
     }
     long long t=now();
     json data=pageData(u);
+    data["message"]=doneMessage(req.get_param_value("done"));
 
     // where they are: a place they just tapped, or the one from the here cookie
     int here=-1;
@@ -500,38 +539,6 @@ void mapPage(const httplib::Request& req,httplib::Response& res) {
 }
 
 // ---------- the cat page ----------
-
-// the message line for what ?done= in the address says just happened
-std::string doneMessage(std::string done) {
-    if (done=="fed") {
-        return "Feeding logged. Thank you!";
-    }
-    if (done=="seen") {
-        return "Sighting logged. Thanks!";
-    }
-    if (done=="toomany") {
-        return "That's 5 feedings from you in 10 minutes. Try again in a bit.";
-    }
-    if (done=="added") {
-        return "Cat added. Thank you!";
-    }
-    if (done=="photo") {
-        return "Photo added. Thank you!";
-    }
-    if (done=="badphoto") {
-        return "That file isn't a photo CatMap can show. Try a JPG or PNG under 10 MB.";
-    }
-    if (done=="removed") {
-        return "Photo taken down.";
-    }
-    if (done=="restored") {
-        return "Photo put back.";
-    }
-    if (done=="photoremoved") {
-        return "That photo is taken down.";
-    }
-    return "";
-}
 
 // the cat id from an address like /cat/42/fed, or -1 if there's no such cat
 int catFromAddress(const httplib::Request& req) {
@@ -1134,7 +1141,7 @@ void adminSwitch(const httplib::Request& req,httplib::Response& res) {
         onOff="off";
     }
     store.record("ADMIN|"+std::to_string(u->id)+"|"+onOff+"|"+std::to_string(now()));
-    res.set_redirect("/");
+    res.set_redirect("/?done=admin"+onOff);   // the map page then says which way it went
 }
 
 // a screen filled with its sample data, so screens can be made before the real data exists.
