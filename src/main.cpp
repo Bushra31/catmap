@@ -353,7 +353,7 @@ json recentLines(long long t) {
         }
         std::string text=cat->name+" was fed";
         if (events[i].kind=="registered") {
-            text=cat->name+" was added at "+placeName(events[i].zoneId);
+            text=cat->name+" at "+placeName(events[i].zoneId)+" was added";
         }
         else if (events[i].kind=="seen") {
             text=cat->name+" was seen at "+placeName(events[i].zoneId);
